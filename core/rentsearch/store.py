@@ -725,5 +725,15 @@ class Store:
 
 
 def open_store(path: Path | str | None = None, readonly: bool = False) -> Store:
-    """Open the configured database, or a specific file (tests, demo.db)."""
-    return Store(Path(path) if path else config.paths().db, readonly=readonly)
+    """Open the configured database, or a specific file (tests, demo.db).
+
+    A `mode=ro` connection cannot create the file, nor its -wal/-shm sidecars, and
+    sqlite reports only "unable to open database file" when it is absent. So the schema
+    is created first when the file does not exist — otherwise every read-only caller
+    (api.py's reads, `rentsearch run` printing its summary) has to special-case a fresh
+    install.
+    """
+    target = Path(path) if path else config.paths().db
+    if readonly and not target.exists():
+        Store(target).close()
+    return Store(target, readonly=readonly)

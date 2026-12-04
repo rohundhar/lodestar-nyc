@@ -1,0 +1,22 @@
+# RentSearch runs on one laptop, for one person.
+[server]
+# Bind to localhost only. Without this, Streamlit listens on every interface and
+# advertises an "External URL" -- which would put the Admin page, protected by nothing
+# but ADMIN_PASSCODE, on whatever network the laptop is joined to.
+address = "127.0.0.1"
+# headless is deliberately left at its default (false) so `make dashboard` opens the
+# browser for you. Setting it true would start the server and open nothing, which is
+# what the README promises against.
+fileWatcherType = "auto"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "dark"
+primaryColor = "#4f8cc9"
+
+[client]
+# Show errors in the page rather than only in the terminal: this is a local tool and
+# the person running it is the person who can fix it.
+showErrorDetails = "full"

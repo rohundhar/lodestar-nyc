@@ -29,13 +29,23 @@ This is a work in progress. Here's what you can actually do today.
 | Read your alert emails and extract the listings | **Works** |
 | Merge the same apartment advertised on several sites | **Works** |
 | Housing-code violations, nearby places, commute times | **Works** |
+| A web dashboard: table, filters, map, detail per listing | **Works** |
+| Running itself automatically every morning at 7am | **Works** |
 | Flood zones, rent stabilization, rent-vs-neighbourhood | **Not yet** — needs the public datasets downloaded (Phase 2) |
-| A web dashboard to browse and filter listings | **Not yet** — Phase 9 |
-| Running itself automatically every morning at 7am | **Not yet** — Phase 8 |
 
-So today you can run it by hand and get listings with commute times, nearby
-places and violations filled in. The three building/price checks will be blank until the
-public datasets are built. `./rentsearch doctor` (Step 6) will tell you exactly that.
+So everything works except the three checks that need public datasets downloaded; those
+columns stay blank until Phase 2. `./rentsearch doctor` (Step 6) tells you exactly that.
+
+**Want to look around first, with no accounts and no API keys?** Install (Step 1), then:
+
+```bash
+make dashboard-demo
+```
+
+That fills a sample database with eight realistic listings and opens the dashboard on
+them. Nothing is sent anywhere and no keys are needed. The sample data deliberately
+includes listings whose checks failed, so you can see what a half-finished run looks
+like.
 
 ---
 
@@ -223,8 +233,11 @@ say so rather than save something wrong.
 ./rentsearch doctor
 ```
 
-This checks each credential, opens the database, and reports what's missing.
-You're looking for `ok` next to the four required credentials:
+This is the single most useful command when something isn't working. It checks every
+credential, opens the database, checks each dataset, **logs in to Gmail**, and makes one
+cheap call against each API key.
+
+A healthy setup ends with `all checks passed`:
 
 ```
 secrets
@@ -232,21 +245,45 @@ secrets
   ok  GMAIL_APP_PASSWORD
   ok  ANTHROPIC_API_KEY
   ok  GOOGLE_MAPS_API_KEY
+  ok  ADMIN_PASSCODE
+  --  NYC_OPENDATA_APP_TOKEN  optional
+
+database
+  ok  /Users/you/Desktop/Projects/RentSearch/data/rentsearch.db  0 listing(s); last run: none yet
+
+datasets
+  --  flood_effective_2007.geojson  not built yet (run its setup job)
+  --  flood_prelim_2015.geojson  not built yet (run its setup job)
+  --  rent_stabilized.csv  not built yet (run its setup job)
+  --  subway_stations.csv  not built yet (run its setup job)
+  --  westegg_rents.csv  not built yet (run its setup job)
+  --  neighborhood_aliases.csv  not built yet (run its setup job)
+
+gmail
+  ok  IMAP login  you@gmail.com
+  --  label 'RentSearch'  not found -- only the known sites' alerts will be picked up
+
+apis
+  ok  Google Geocoding
+  ok  Google Places (New)
+  ok  Anthropic
+
+all checks passed
 ```
 
-**You will also see six missing datasets**, like this:
+Reading it:
 
-```
-static datasets
-  --  flood_effective_2007.geojson missing
-  --  rent_stabilized.csv missing
-  ...
-```
+- **`ok`** is fine. **`FAIL`** is something you need to fix. **`--`** is a note, not a
+  problem.
+- **The six `datasets` lines are expected right now.** They are built in Phase 2. Until
+  then, flood zones, rent stabilization and the price comparison stay blank and
+  everything else works. They do **not** make the command fail.
+- **`label 'RentSearch' not found`** means Step 4 is incomplete. Alerts from StreetEasy,
+  Zillow and Apartments.com will still be picked up; nothing else will be.
+- `./rentsearch doctor --offline` skips the Gmail login and the API calls, if you just
+  want to check your `.env` without spending anything.
 
-**That's expected right now** — building those is the next piece of work (Phase 2).
-Until then, flood zones, rent stabilization and the rent comparison stay blank. Everything
-else works. The command exits with an error code because of them, which is correct;
-it isn't a problem with your setup.
+If a credential is wrong, this is where you find out — not three minutes into a run.
 
 ---
 
@@ -281,25 +318,73 @@ Step 6 will cause that until Phase 2 lands. `ok` means everything succeeded, and
 Run it again whenever you like. It won't re-process mail it has already seen, and
 re-running the same day adds nothing.
 
+---
+
+## Step 8 — Look at your listings
+
+```bash
+make dashboard
+```
+
+That opens <http://localhost:8501> in your browser, showing **your** listings. It
+listens on this laptop only — nobody else on your network can reach it.
+
+To open the sample data instead, use `make dashboard-demo`.
+
+Five pages:
+
+| Page | What it's for |
+|---|---|
+| **RentSearch** | The last run at a glance: best value, anything with a red flag. |
+| **Listings** | The full table, with filters down the side, and a detail panel per listing covering the building, the surroundings, your commute and the price. |
+| **Map** | Every listing as a dot, coloured by how its rent compares with its neighbourhood. |
+| **Settings** | Your commute destinations, and the near/ok/far thresholds. |
+| **Admin** | Run the pipeline, re-scan, check the datasets, download CSVs, read job logs. |
+
+Red, amber and green dots mean far, ok and near — the thresholds are in `config.yaml`
+and shown on the Settings page.
+
+The Admin page is protected by the `ADMIN_PASSCODE` from your `.env`. That's protection
+against mis-clicks, not against attackers; it's fine on a laptop, but don't put this
+dashboard on the open internet.
+
 ### Where your data lives
 
-Everything is in one file: `data/rentsearch.db`. To look inside it today you need a
-SQLite browser such as [DB Browser for SQLite](https://sqlitebrowser.org/) — the
-friendly web dashboard is Phase 9.
-
-Nothing leaves your laptop except the API calls to Google and Anthropic.
+Everything is in one file: `data/rentsearch.db`. Nothing leaves your laptop except the
+API calls to Google and Anthropic.
 
 ---
 
-## Coming next
+## Step 9 — Have it run every morning
+
+Right now you run it by hand. To have it run at 7:00 each morning instead:
+
+```bash
+./launchd/install.sh
+```
+
+That installs two background jobs: one keeps the worker alive so the dashboard's buttons
+actually do something, and one runs the pipeline at 7:00. If the laptop is asleep at
+7:00, macOS runs it when you next open the lid.
+
+```bash
+./launchd/install.sh status      # are they running?
+./launchd/install.sh uninstall   # stop and remove them
+```
+
+Logs land in `data/logs/`.
+
+Without this, the dashboard's Admin buttons will queue a job and then sit at "queued"
+forever, because nothing is there to run it. If you'd rather not install the background
+jobs, run `make worker` in a spare terminal while you use the dashboard.
+
+---
+
+## What's left
 
 | | What it unlocks |
 |---|---|
-| **Phase 2** | Downloads the public datasets, so flood zones, rent stabilization and the rent comparison start working. |
-| **Phase 8** | `make worker` plus a scheduled 7am run, so this happens every morning without you. |
-| **Phase 9** | The dashboard: a sortable table, filters, a map and a page per listing. `make dashboard` will open it in your browser. |
-
-`make dashboard` exists as a command but has nothing to serve yet.
+| **Phase 2** | Downloads the public datasets, so flood zones, rent stabilization and the rent comparison start working. The `setup_*` buttons on the Admin page are placeholders until then. |
 
 ---
 
@@ -315,11 +400,40 @@ Nothing leaves your laptop except the API calls to Google and Anthropic.
 | `0 alerts` every time | No alert mail has arrived since the last run, or other sites' mail isn't labelled `RentSearch`. Check Step 4. |
 | Commute columns are empty | No destinations saved. See Step 5. They fill in on the *next* run after you add one. |
 | Flood / stabilization / price comparison blank | Expected until Phase 2. See Step 6. |
+| An Admin job sits at "queued" forever | Nothing is running it. Start `make worker`, or install the background jobs (Step 9). |
+| The dashboard says "no researched listings yet" | Nothing has run yet, or the run found no new mail. Try `./rentsearch run`, or `make dashboard-demo` to look around with sample data. |
+| The dashboard shows listings you don't recognise | You're pointed at the sample database. `RENTSEARCH_DB` in `.env` should be `data/rentsearch.db` for your real listings. |
+| Admin page asks for a passcode you don't know | It's `ADMIN_PASSCODE` in your `.env`. |
 
 **Why `make` and `./rentsearch`, not `uv run`:** `uv run` re-installs as it goes, and in
 doing so macOS marks a file hidden that Python then ignores — which breaks
 `import rentsearch`. Both wrappers work around it. If you've already hit this,
 `make unhide` fixes it.
+
+---
+
+## Command reference
+
+Run all of these from the project folder.
+
+| Command | What it does |
+|---|---|
+| `make setup` | Install everything. Re-run after changing dependencies. |
+| `make dashboard` | Open the dashboard on your real listings. |
+| `make dashboard-demo` | Open it on sample data — no API keys needed. |
+| `make worker` | Run queued jobs until you stop it. Needed for the Admin page's buttons, unless you installed the background jobs. |
+| `make check` | Run the test suite and the layer check. Needs no keys or network. |
+| `./rentsearch doctor` | Check every credential, the database and the datasets. |
+| `./rentsearch doctor --offline` | The same, skipping anything that needs the network. |
+| `./rentsearch run` | One pipeline run, through the job queue. |
+| `./rentsearch run --direct` | One run, skipping the queue. For debugging only — it can overlap the 7:00 run. |
+| `./rentsearch rescan <listing-id>` | Research one listing again, ignoring every cache. |
+| `./rentsearch destination list` | Show your commute destinations. |
+| `./rentsearch destination add "Name" "Address"` | Add or update one. |
+| `./rentsearch destination remove <id>` | Remove one. |
+| `./rentsearch demo-db` | Rebuild the sample database. |
+| `./rentsearch worker --fake` | Complete queued jobs instantly without doing the work. For working on the interface. |
+| `./launchd/install.sh` | Make it run every morning. Also `status` and `uninstall`. |
 
 ---
 

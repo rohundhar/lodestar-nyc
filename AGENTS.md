@@ -28,8 +28,10 @@ data/rentsearch.db   everything the pipeline produces
 data/demo.db         seeded database for UI work; needs no API keys
 core/rentsearch/     api.py api_models.py config.py models.py store.py llm.py
                      jobs.py worker.py exports.py orchestrator.py cli.py
+                     demo.py doctor.py static_checks.py
                      ingest/ geo/ tools/ scans/ report/ setup/
-dashboard/           app.py pages/ components/
+dashboard/           app.py pages/ rentsearch_dashboard/
+launchd/             the two background jobs, and install.sh
 ```
 
 ## Commands
@@ -48,8 +50,13 @@ make lint         # the layer contract
 make doctor       # check secrets, APIs and static files
 make run          # one pipeline run
 make worker       # job worker (launchd keeps this alive)
-make dashboard    # Streamlit against data/demo.db
+make dashboard    # Streamlit, localhost only
+make demo-db      # seed data/demo.db: 8 listings, no API keys needed
 ```
+
+`./rentsearch <command>` is the same CLI with arguments:
+`doctor [--offline]`, `run [--direct]`, `worker [--fake|--once]`, `rescan <id>`,
+`destination add|list|remove`, `demo-db`, `setup <name>`.
 
 ## Conventions
 

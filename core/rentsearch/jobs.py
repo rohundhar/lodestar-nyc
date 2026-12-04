@@ -84,6 +84,284 @@ def register(spec: JobSpec) -> JobSpec:
     return spec
 
 
+# ---------------------------------------------------------------- the registry
+#
+# Every one-time, maintenance and export task the project needs, so nobody has to use
+# the command line. The Admin page builds each form from params_schema, so adding a job
+# here makes it appear with no UI change.
+#
+# Job bodies import the store and orchestrator lazily: store.py imports JobRun from this
+# module, so a module-level import here would be circular.
+
+
+class RescanParams(BaseModel):
+    listing_ids: str = ""        # blank or "all" for every listing; else comma-separated
+    building: bool = True
+    environment: bool = True
+    commute: bool = True
+    comparison: bool = True
+
+
+class SetupRentStabParams(BaseModel):
+    list_year: int | None = None     # default: the latest published list
+
+
+class ClearCacheParams(BaseModel):
+    cache: Literal["building", "environment", "commute"] = "building"
+
+
+class ExportParams(BaseModel):
+    name: Literal[
+        "listings", "violations", "places", "commutes", "runs", "llm_costs", "aliases"
+    ] = "listings"
+
+
+def _run_now(_params: NoParams, ctx: JobContext) -> JobResult:
+    import asyncio
+
+    from .orchestrator import run
+    from .store import open_store
+
+    with open_store() as store:
+        ctx.log("starting the pipeline")
+        summary = asyncio.run(run(store=store))
+
+    for name, value in summary.counts.items():
+        ctx.log(f"{name}: {value}")
+    for problem in summary.errors[:20]:
+        ctx.log(problem, "warn")
+
+    return JobResult(
+        status="succeeded" if summary.status in ("ok", "partial") else "failed",
+        summary=(
+            f"{summary.status}: {summary.counts.get('listings', 0)} listing(s), "
+            f"{summary.counts.get('scanned', 0)} scanned, {len(summary.errors)} problem(s)"
+        ),
+    )
+
+
+def _rescan(params: RescanParams, ctx: JobContext) -> JobResult:
+    import asyncio
+
+    from .orchestrator import run
+    from .store import open_store
+
+    bypass = {
+        name
+        for name, wanted in (
+            ("building", params.building),
+            ("environment", params.environment),
+            ("commute", params.commute),
+        )
+        if wanted
+    }
+    raw = params.listing_ids.strip()
+    with open_store() as store:
+        if not raw or raw.lower() == "all":
+            ids = [listing.listing_id for listing in store.all_listings()]
+        else:
+            ids = [part.strip() for part in raw.split(",") if part.strip()]
+        ctx.log(f"re-scanning {len(ids)} listing(s), ignoring {sorted(bypass) or 'nothing'}")
+        summary = asyncio.run(run(store=store, bypass=bypass, only_listing_ids=ids))
+
+    return JobResult(
+        status="succeeded",
+        summary=f"re-scanned {summary.counts.get('scanned', 0)} listing(s)",
+    )
+
+
+def _reparse_failed(_params: NoParams, ctx: JobContext) -> JobResult:
+    """Retry alerts whose parse failed. The next run picks them up anyway; this is the
+    button for doing it now."""
+    import asyncio
+
+    from .orchestrator import run
+    from .store import open_store
+
+    with open_store() as store:
+        pending = [row for row in store.alerts_needing_parse() if row["parse_status"] == "failed"]
+        ctx.log(f"{len(pending)} alert(s) waiting for another attempt")
+        if not pending:
+            return JobResult(summary="nothing to retry")
+        summary = asyncio.run(run(store=store))
+
+    return JobResult(
+        status="succeeded",
+        summary=f"{summary.counts.get('parsed_listings', 0)} listing(s) from retried alerts",
+    )
+
+
+def _backfill_commutes(_params: NoParams, ctx: JobContext) -> JobResult:
+    import asyncio
+
+    from .orchestrator import refresh_reports
+    from .scans.commute import backfill_commutes
+    from .store import open_store
+
+    async def work() -> tuple[int, int]:
+        with open_store() as store:
+            destinations = store.destinations()
+            if not destinations:
+                return 0, 0
+            stale = store.listings_missing_commutes(destinations)
+            ctx.log(f"{len(stale)} listing(s) missing a commute")
+            filled = await backfill_commutes(stale, destinations, store)
+            refreshed = await refresh_reports(list(filled), destinations, store)
+            return len(filled), refreshed
+
+    filled, refreshed = asyncio.run(work())
+    return JobResult(
+        status="succeeded",
+        summary=f"{filled} listing(s) backfilled, {refreshed} report(s) refreshed",
+    )
+
+
+def _validate_static(_params: NoParams, ctx: JobContext) -> JobResult:
+    """Check every static file against its contract."""
+    from .static_checks import validate_all
+
+    results = validate_all()
+    for name, problems in results.items():
+        if problems:
+            for problem in problems:
+                ctx.log(f"{name}: {problem}", "warn")
+        else:
+            ctx.log(f"{name}: ok")
+
+    bad = {name: problems for name, problems in results.items() if problems}
+    if bad:
+        return JobResult(
+            status="failed",
+            summary=f"{len(bad)} of {len(results)} file(s) have problems: "
+            + ", ".join(sorted(bad)),
+        )
+    return JobResult(summary=f"all {len(results)} static file(s) pass their contracts")
+
+
+def _clear_cache(params: ClearCacheParams, ctx: JobContext) -> JobResult:
+    from .store import open_store
+
+    with open_store() as store:
+        deleted = store.clear_cache(params.cache)
+        ctx.log(f"deleted {deleted} cached {params.cache} result(s)")
+    return JobResult(summary=f"cleared {deleted} {params.cache} cache row(s)")
+
+
+def _export(params: ExportParams, ctx: JobContext) -> JobResult:
+    from .exports import export
+    from .store import open_store
+
+    with open_store() as store:
+        content = export(params.name, store)
+
+    directory = ctx.artifact_dir()
+    target = directory / f"{params.name}.csv"
+    target.write_bytes(content)
+    rows = max(0, content.decode().count("\n") - 1)
+    ctx.log(f"wrote {rows} row(s) to {target.name}")
+    return JobResult(summary=f"{rows} row(s)", artifacts=[target.name])
+
+
+def _doctor(_params: NoParams, ctx: JobContext) -> JobResult:
+    from .doctor import run_checks
+
+    report = run_checks()
+    for check in report.checks:
+        level = {"ok": "info", "skip": "info", "warn": "warn", "fail": "error"}[check.level]
+        detail = f" -- {check.detail}" if check.detail else ""
+        ctx.log(f"[{check.group}] {check.name}: {check.level}{detail}", level)
+
+    if report.failures:
+        return JobResult(
+            status="failed",
+            summary=f"{len(report.failures)} problem(s): "
+            + ", ".join(c.name for c in report.failures),
+        )
+    return JobResult(summary=f"all {len(report.checks)} checks passed")
+
+
+def _phase_two(name: str):
+    """A placeholder for the dataset builders, which arrive in phase 2."""
+
+    def run(_params: BaseModel, ctx: JobContext) -> JobResult:
+        ctx.log(f"{name} is not built yet", "error")
+        return JobResult(
+            status="failed",
+            summary=f"{name} arrives in phase 2 (public dataset downloads)",
+        )
+
+    return run
+
+
+def ensure_registered() -> None:
+    """Fill the registry once. Safe to call repeatedly."""
+    if JOBS:
+        return
+
+    register(JobSpec(
+        name="run_now", title="Run now",
+        description="The daily pipeline, on demand: read new alerts and research every new listing.",
+        params_model=NoParams, run=_run_now,
+    ))
+    register(JobSpec(
+        name="rescan", title="Re-scan listings",
+        description="Re-run scans for some or all listings, ignoring the caches.",
+        params_model=RescanParams, run=_rescan,
+    ))
+    register(JobSpec(
+        name="reparse_failed", title="Retry failed alerts",
+        description="Parse again any alert email whose last parse failed.",
+        params_model=NoParams, run=_reparse_failed,
+    ))
+    register(JobSpec(
+        name="backfill_commutes", title="Backfill commutes",
+        description="Fill in commute times for new or edited destinations, then refresh those reports.",
+        params_model=NoParams, run=_backfill_commutes,
+    ))
+    register(JobSpec(
+        name="validate_static", title="Check the datasets",
+        description="Check every file in data/static/ against its contract. Changes nothing.",
+        params_model=NoParams, run=_validate_static,
+    ))
+    register(JobSpec(
+        name="export", title="Export a CSV",
+        description="Build a CSV of the data for download.",
+        params_model=ExportParams, run=_export,
+    ))
+    register(JobSpec(
+        name="doctor", title="Health check",
+        description="Check the credentials, the database and the datasets. Changes nothing.",
+        params_model=NoParams, run=_doctor,
+    ))
+    register(JobSpec(
+        name="clear_cache", title="Clear a cache",
+        description="Delete cached building, environment or commute results so the next run redoes them.",
+        params_model=ClearCacheParams, destructive=True, run=_clear_cache,
+    ))
+
+    # Phase 2. Registered so the Admin page is complete; each says so in its description.
+    register(JobSpec(
+        name="setup_flood", title="Build the flood maps (phase 2)",
+        description="NOT BUILT YET. Downloads FEMA's 2007 effective and 2015 preliminary maps.",
+        params_model=NoParams, run=_phase_two("setup_flood"),
+    ))
+    register(JobSpec(
+        name="setup_rent_stab", title="Build the rent-stabilized list (phase 2)",
+        description="NOT BUILT YET. Downloads the RGB borough PDFs and converts them to a table.",
+        params_model=SetupRentStabParams, run=_phase_two("setup_rent_stab"),
+    ))
+    register(JobSpec(
+        name="setup_subway", title="Build the subway station list (phase 2)",
+        description="NOT BUILT YET. Downloads the MTA station list.",
+        params_model=NoParams, run=_phase_two("setup_subway"),
+    ))
+    register(JobSpec(
+        name="capture_westegg", title="Capture the rent heatmap (phase 2)",
+        description="NOT BUILT YET. Tries to pre-download the West Egg heatmap data.",
+        params_model=NoParams, run=_phase_two("capture_westegg"),
+    ))
+
+
 def job_specs() -> list[JobSpecView]:
     return [
         JobSpecView(

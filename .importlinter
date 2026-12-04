@@ -14,11 +14,21 @@ include_external_packages = False
 [importlinter:contract:dashboard-only-through-api]
 name = Dashboard reaches core only through rentsearch.api / rentsearch.api_models
 type = forbidden
+# Only DIRECT imports are forbidden. api.py is supposed to use the store, the config and
+# the job registry on the dashboard's behalf, so every one of those shows up as an
+# indirect chain from the dashboard; forbidding those would forbid the contract itself.
+# What must never happen is a dashboard module importing core directly, which this
+# catches, and which tests/test_layer_boundary.py also checks by parsing the UI's
+# imports -- Streamlit pages are loose scripts that grimp's graph does not reach.
+allow_indirect_imports = True
 source_modules =
     rentsearch_dashboard
 forbidden_modules =
     rentsearch.cli
     rentsearch.config
+    rentsearch.demo
+    rentsearch.doctor
+    rentsearch.exports
     rentsearch.geo
     rentsearch.ingest
     rentsearch.jobs
@@ -28,8 +38,10 @@ forbidden_modules =
     rentsearch.report
     rentsearch.scans
     rentsearch.setup
+    rentsearch.static_checks
     rentsearch.store
     rentsearch.tools
+    rentsearch.worker
 
 [importlinter:contract:core-never-imports-dashboard]
 name = Core never imports the dashboard

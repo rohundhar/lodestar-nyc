@@ -56,16 +56,8 @@ class ApiError(RuntimeError):
 
 
 def _ro() -> Store:
-    """A read-only store.
-
-    A mode=ro connection cannot create the file or its WAL sidecars, so the schema is
-    ensured first. That one write is the only reason this module touches the database in
-    write mode outside the command functions below.
-    """
-    path = config.paths().db
-    if not path.exists():
-        open_store(path).close()
-    return open_store(path, readonly=True)
+    """A read-only store. `open_store` creates the schema first if the file is absent."""
+    return open_store(readonly=True)
 
 
 def _rw() -> Store:

@@ -1,0 +1,309 @@
+{
+  "API_VERSION": "1.0",
+  "models": {
+    "FilterOptions": {
+      "beds": {
+        "required": false
+      },
+      "neighborhoods": {
+        "required": false
+      },
+      "rent_max": {
+        "required": false
+      },
+      "rent_min": {
+        "required": false
+      },
+      "sources": {
+        "required": false
+      },
+      "total_listings": {
+        "required": false
+      }
+    },
+    "JobLogLine": {
+      "level": {
+        "required": true
+      },
+      "message": {
+        "required": true
+      },
+      "seq": {
+        "required": true
+      },
+      "ts": {
+        "required": true
+      }
+    },
+    "JobRun": {
+      "artifacts": {
+        "required": false
+      },
+      "error": {
+        "required": false
+      },
+      "finished_at": {
+        "required": false
+      },
+      "job_id": {
+        "required": true
+      },
+      "name": {
+        "required": true
+      },
+      "params": {
+        "required": false
+      },
+      "queued_at": {
+        "required": true
+      },
+      "started_at": {
+        "required": false
+      },
+      "status": {
+        "required": true
+      },
+      "summary": {
+        "required": false
+      }
+    },
+    "JobSpecView": {
+      "description": {
+        "required": true
+      },
+      "destructive": {
+        "required": true
+      },
+      "name": {
+        "required": true
+      },
+      "params_schema": {
+        "required": true
+      },
+      "title": {
+        "required": true
+      }
+    },
+    "ListingDetail": {
+      "enriched": {
+        "required": true
+      },
+      "row": {
+        "required": true
+      }
+    },
+    "ListingFilters": {
+      "beds": {
+        "required": false
+      },
+      "descending": {
+        "required": false
+      },
+      "hide_flood_zone": {
+        "required": false
+      },
+      "limit": {
+        "required": false
+      },
+      "max_commute_min": {
+        "required": false
+      },
+      "max_subway_min": {
+        "required": false
+      },
+      "neighborhoods": {
+        "required": false
+      },
+      "offset": {
+        "required": false
+      },
+      "rent_max": {
+        "required": false
+      },
+      "rent_min": {
+        "required": false
+      },
+      "sort_by": {
+        "required": false
+      },
+      "source_keys": {
+        "required": false
+      },
+      "stabilized_only": {
+        "required": false
+      }
+    },
+    "ListingRow": {
+      "address": {
+        "required": true
+      },
+      "area_rent_usd": {
+        "required": false
+      },
+      "baths": {
+        "required": false
+      },
+      "beds": {
+        "required": true
+      },
+      "building_on_list": {
+        "required": false
+      },
+      "commute_min": {
+        "required": false
+      },
+      "comparison_uncertain": {
+        "required": false
+      },
+      "diff_pct": {
+        "required": false
+      },
+      "diff_usd": {
+        "required": false
+      },
+      "first_seen": {
+        "required": true
+      },
+      "flags": {
+        "required": false
+      },
+      "flood_distance_m": {
+        "required": false
+      },
+      "flood_status": {
+        "required": false
+      },
+      "grocery_walk_min": {
+        "required": false
+      },
+      "last_seen": {
+        "required": true
+      },
+      "lat": {
+        "required": true
+      },
+      "listing_id": {
+        "required": true
+      },
+      "listing_url": {
+        "required": false
+      },
+      "lng": {
+        "required": true
+      },
+      "nearest_subway": {
+        "required": false
+      },
+      "neighborhood": {
+        "required": false
+      },
+      "no_fee": {
+        "required": false
+      },
+      "open_violations": {
+        "required": false
+      },
+      "rent_usd": {
+        "required": true
+      },
+      "source_label": {
+        "required": true
+      },
+      "source_labels": {
+        "required": false
+      },
+      "sqft": {
+        "required": false
+      },
+      "subway_lines": {
+        "required": false
+      },
+      "subway_walk_min": {
+        "required": false
+      },
+      "unit": {
+        "required": false
+      },
+      "verdict": {
+        "required": false
+      }
+    },
+    "RunStatus": {
+      "claude_cost_usd": {
+        "required": false
+      },
+      "counts": {
+        "required": false
+      },
+      "errors": {
+        "required": false
+      },
+      "finished_at": {
+        "required": false
+      },
+      "new_listings": {
+        "required": true
+      },
+      "run_id": {
+        "required": true
+      },
+      "started_at": {
+        "required": true
+      },
+      "status": {
+        "required": true
+      }
+    },
+    "StaticFileStatus": {
+      "built_at": {
+        "required": false
+      },
+      "bytes": {
+        "required": false
+      },
+      "exists": {
+        "required": true
+      },
+      "name": {
+        "required": true
+      },
+      "problems": {
+        "required": false
+      },
+      "rows": {
+        "required": false
+      }
+    },
+    "UiConfig": {
+      "badges": {
+        "required": true
+      },
+      "max_destinations": {
+        "required": true
+      },
+      "near_flood_m": {
+        "required": true
+      },
+      "places_per_category": {
+        "required": true
+      },
+      "violations_window_years": {
+        "required": true
+      }
+    },
+    "UploadResult": {
+      "backup_path": {
+        "required": false
+      },
+      "ok": {
+        "required": true
+      },
+      "problems": {
+        "required": false
+      },
+      "rows": {
+        "required": true
+      }
+    }
+  }
+}

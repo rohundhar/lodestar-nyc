@@ -41,11 +41,12 @@ def compute_flags(enriched: EnrichedListing) -> list[Flag]:
             )
 
         near_m = config.scan.near_flood_m
-        if flood.status == "neither" and 0 < flood.distance_to_nearest_m <= near_m:
+        nearest = flood.distance_to_nearest_m
+        if flood.status == "neither" and nearest is not None and 0 < nearest <= near_m:
             add(
                 "warn",
                 "NEAR_FLOOD",
-                f"{int(flood.distance_to_nearest_m)} m from the nearest flood zone",
+                f"{int(nearest)} m from the nearest flood zone",
             )
 
     # ---- violations ----

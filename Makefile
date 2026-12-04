@@ -1,5 +1,6 @@
 # RentSearchV2 dev commands.
-.PHONY: setup sync test test-live lint check doctor run worker worker-fake dashboard demo-db unhide
+.PHONY: setup sync test test-live lint check doctor run worker worker-fake dashboard \
+        dashboard-demo demo-db unhide
 
 # --no-sync matters: a plain `uv run` re-syncs first, which re-applies the hidden flag
 # described under `unhide` and breaks `import rentsearch` again.
@@ -53,5 +54,11 @@ worker-fake: unhide
 demo-db: unhide
 	$(PY) rentsearch demo-db
 
+# Uses whatever RENTSEARCH_DB says (data/rentsearch.db from .env by default), so this
+# shows your real listings. For the sample data, use dashboard-demo.
 dashboard: unhide
+	$(PY) streamlit run dashboard/app.py
+
+## The dashboard on the seeded sample database -- needs no API keys.
+dashboard-demo: unhide demo-db
 	RENTSEARCH_DB=data/demo.db $(PY) streamlit run dashboard/app.py

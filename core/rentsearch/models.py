@@ -163,7 +163,11 @@ class FloodMapHit(BaseModel):
 
     in_sfha: bool                        # inside a Special Flood Hazard Area (A*/V*)
     zone_at_point: str | None = None     # FLD_ZONE at the address, e.g. "AE", "X"
-    distance_to_nearest_m: float         # 0.0 when inside
+    # 0.0 when inside; None when the map holds no zones to measure against.
+    # Never infinity: JSON has no infinity, so it serializes to null and then fails to
+    # load back into a required float -- which is exactly what happens when a flood map
+    # file is missing. See FloodResult below.
+    distance_to_nearest_m: float | None = None
     nearest_zone: str | None = None
 
 
@@ -174,7 +178,11 @@ class FloodResult(BaseModel):
     """The combined field the dashboard shows."""
 
     status: FloodStatus
-    distance_to_nearest_m: float         # smaller of the two maps' distances
+    # Smaller of the two maps' distances, or None when neither map could be read.
+    # This is nullable rather than infinite on purpose: `float("inf")` dumps to JSON
+    # `null`, so a required float here made every listing unreadable as soon as the
+    # flood files were absent -- the project's own state until the datasets are built.
+    distance_to_nearest_m: float | None = None
     effective_2007: FloodMapHit | None = None    # FEMA NFHL; sets insurance requirements
     preliminary_2015: FloodMapHit | None = None  # NYC building code; None if lookup failed
 

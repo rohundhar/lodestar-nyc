@@ -58,7 +58,8 @@ class FloodMap:
         point = Point(x, y)
 
         if self.tree is None:
-            return FloodMapHit(in_sfha=False, distance_to_nearest_m=float("inf"))
+            # An empty map measures nothing; the distance is unknown, not infinite.
+            return FloodMapHit(in_sfha=False, distance_to_nearest_m=None)
 
         for index in self.tree.query(point):
             if self.geometries[index].covers(point):
@@ -142,8 +143,11 @@ def map_path(name: str, static_dir: Path | None = None) -> Path:
 
 def combine(
     effective: FloodMapHit | None, preliminary: FloodMapHit | None
-) -> tuple[FloodStatus, float]:
-    """The combined status and the smaller of the two distances."""
+) -> tuple[FloodStatus, float | None]:
+    """The combined status and the smaller of the two distances.
+
+    The distance is None when neither map could be read, which is not the same as zero.
+    """
     in_2007 = bool(effective and effective.in_sfha)
     in_2015 = bool(preliminary and preliminary.in_sfha)
 
@@ -157,10 +161,11 @@ def combine(
         status = "neither"
 
     distances = [
-        hit.distance_to_nearest_m for hit in (effective, preliminary) if hit is not None
+        hit.distance_to_nearest_m
+        for hit in (effective, preliminary)
+        if hit is not None and hit.distance_to_nearest_m is not None
     ]
-    nearest = min(distances) if distances else float("inf")
-    return status, nearest
+    return status, (min(distances) if distances else None)
 
 
 def lookup(

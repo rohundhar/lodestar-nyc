@@ -17,69 +17,34 @@ STATIC_FILES = (
 )
 
 
-def cmd_doctor(_args: argparse.Namespace) -> int:
-    """Check secrets, the database and the static datasets."""
-    from .models import to_nyc
-    from .store import open_store
+ICON = {"ok": "ok ", "warn": "-- ", "fail": "FAIL", "skip": "-- "}
 
-    paths = config.paths()
-    secrets = config.load_secrets()
-    problems: list[str] = []
 
-    print("secrets")
-    missing = secrets.missing()
-    for name in (
-        "GMAIL_ADDRESS",
-        "GMAIL_APP_PASSWORD",
-        "ANTHROPIC_API_KEY",
-        "GOOGLE_MAPS_API_KEY",
-        "ADMIN_PASSCODE",
-        "NYC_OPENDATA_APP_TOKEN",
-    ):
-        value = getattr(secrets, name.lower(), None)
-        optional = name in ("NYC_OPENDATA_APP_TOKEN", "ADMIN_PASSCODE")
-        mark = "ok " if value else ("-- " if optional else "MISSING")
-        print(f"  {mark} {name}")
-    problems += [f"{name} is not set" for name in missing]
+def cmd_doctor(args: argparse.Namespace) -> int:
+    """Check secrets, the database, the datasets, Gmail and each API key."""
+    from .doctor import run_checks
 
-    print(f"\ndatabase\n  {paths.db}")
-    try:
-        with open_store() as store:
-            run = store.latest_run()
-            print(f"  ok  schema reachable; last run: {run.run_id if run else 'none yet'}")
-    except Exception as exc:  # noqa: BLE001
-        problems.append(f"database: {exc}")
-        print(f"  FAILED {exc}")
+    report = run_checks(live=not getattr(args, "offline", False))
 
-    print(f"\nstatic datasets\n  {paths.static}")
-    for name in STATIC_FILES:
-        path = paths.static / name
-        if path.exists():
-            built = to_nyc(
-                __import__("datetime").datetime.fromtimestamp(path.stat().st_mtime)
-            )
-            print(f"  ok  {name} ({path.stat().st_size:,} bytes, built {built:%Y-%m-%d %H:%M})")
-        else:
-            problems.append(f"{name} is missing (run: rentsearch setup)")
-            print(f"  --  {name} missing")
+    group = None
+    for check in report.checks:
+        if check.group != group:
+            group = check.group
+            print(f"\n{group}")
+        detail = f"  {check.detail}" if check.detail else ""
+        print(f"  {ICON[check.level]} {check.name}{detail}")
 
-    # Live API probes land with their tools; see cmd_doctor in each tool's phase.
-    if problems:
-        print(f"\n{len(problems)} problem(s):")
-        for problem in problems:
-            print(f"  - {problem}")
+    if report.failures:
+        print(f"\n{len(report.failures)} problem(s):")
+        for check in report.failures:
+            print(f"  - {check.name}: {check.detail}")
         return 1
     print("\nall checks passed")
     return 0
 
 
-def cmd_run(_args: argparse.Namespace) -> int:
-    """One pipeline run."""
-    import asyncio
-
-    from .orchestrator import run
-
-    summary = asyncio.run(run())
+def _print_run(summary) -> int:
+    """Format a run summary for a terminal. Shared by the queued and --direct paths."""
     print(f"run {summary.run_id}: {summary.status}")
     for name, value in summary.counts.items():
         print(f"  {name:22} {value}")
@@ -88,6 +53,57 @@ def cmd_run(_args: argparse.Namespace) -> int:
         for problem in summary.errors[:20]:
             print(f"    - {problem}")
     return 0 if summary.status in ("ok", "partial") else 1
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    """One pipeline run, through the job queue so it can never overlap another.
+
+    The 7:00 scheduled call runs exactly this, so a manual run and a scheduled one take
+    the same path. `--direct` skips the queue, for debugging.
+    """
+    import asyncio
+
+    from .store import open_store
+    from .worker import run_now_and_wait
+
+    if not args.direct:
+        code = run_now_and_wait()
+        with open_store(readonly=True) as store:
+            latest = store.latest_run()
+        if latest is not None:
+            _print_run(latest)
+        return code
+
+    from .orchestrator import run
+
+    summary = asyncio.run(run())
+    return _print_run(summary)
+
+
+def cmd_worker(args: argparse.Namespace) -> int:
+    """Run queued jobs, one at a time, until interrupted."""
+    import logging
+
+    from .worker import serve
+
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)-7s %(message)s"
+    )
+    done = serve(fake=args.fake, once=args.once)
+    if done < 0:
+        return 1
+    print(f"ran {done} job(s)")
+    return 0
+
+
+def cmd_demo_db(_args: argparse.Namespace) -> int:
+    """Seed data/demo.db so the dashboard can be used with no API keys."""
+    from .demo import build
+
+    path, count = build()
+    print(f"wrote {path} with {count} listing(s)")
+    print("\nTo open the dashboard on it:\n  make dashboard-demo")
+    return 0
 
 
 def cmd_destination(args: argparse.Namespace) -> int:
@@ -185,12 +201,22 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="rentsearch", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
 
-    sub.add_parser("doctor", help="check secrets, APIs and static files").set_defaults(
-        func=cmd_doctor
-    )
-    sub.add_parser("run", help="one pipeline run").set_defaults(func=cmd_run)
-    sub.add_parser("worker", help="run queued jobs").set_defaults(func=_not_yet("phase 8"))
-    sub.add_parser("demo-db", help="seed data/demo.db").set_defaults(func=_not_yet("phase 8"))
+    doctor = sub.add_parser("doctor", help="check secrets, APIs and static files")
+    doctor.add_argument("--offline", action="store_true",
+                        help="skip the checks that need the network")
+    doctor.set_defaults(func=cmd_doctor)
+    run_cmd = sub.add_parser("run", help="one pipeline run")
+    run_cmd.add_argument("--direct", action="store_true",
+                         help="bypass the job queue (debugging; can overlap a scheduled run)")
+    run_cmd.set_defaults(func=cmd_run)
+    worker = sub.add_parser("worker", help="run queued jobs")
+    worker.add_argument("--fake", action="store_true",
+                        help="complete jobs instantly with canned results (for UI work)")
+    worker.add_argument("--once", action="store_true",
+                        help="drain whatever is queued, then exit")
+    worker.set_defaults(func=cmd_worker)
+
+    sub.add_parser("demo-db", help="seed data/demo.db").set_defaults(func=cmd_demo_db)
 
     setup = sub.add_parser("setup", help="build a static dataset")
     setup.add_argument("name", choices=["flood", "rent_stab", "subway", "westegg"])

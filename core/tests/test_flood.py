@@ -206,3 +206,41 @@ def test_replacing_a_map_file_takes_effect_without_a_restart(tmp_path: Path):
 
     target.write_text((STATIC / EFFECTIVE_2007).read_text())
     assert at(RED_HOOK, static_dir=tmp_path)[0].status == "effective_only"
+
+
+# ---------- the empty state must survive a round trip ----------
+
+
+def test_a_result_with_no_map_data_round_trips_through_json(tmp_path: Path):
+    """Regression: `float("inf")` dumps to JSON null, which then fails to load back
+    into a required float -- so with the flood files missing, every enriched listing
+    became unreadable the moment it was saved. The distance is now nullable."""
+    from rentsearch.models import FloodResult
+
+    result, errors = at(RED_HOOK, static_dir=tmp_path)
+    assert len(errors) == 2
+    assert result.distance_to_nearest_m is None
+
+    restored = FloodResult.model_validate_json(result.model_dump_json())
+    assert restored == result
+
+
+def test_an_empty_map_file_gives_an_unknown_distance_not_zero(tmp_path: Path):
+    """Zero would read as "inside a flood zone"; the truth is that nothing is mapped."""
+    empty = '{"type":"FeatureCollection","features":[]}'
+    (tmp_path / EFFECTIVE_2007).write_text(empty)
+    (tmp_path / PRELIMINARY_2015).write_text(empty)
+
+    result, errors = at(RED_HOOK, static_dir=tmp_path)
+    assert errors == []
+    assert result.status == "neither"
+    assert result.distance_to_nearest_m is None
+    assert result.effective_2007.distance_to_nearest_m is None
+
+
+def test_combine_returns_no_distance_when_neither_map_measured():
+    assert combine(None, None)[1] is None
+    unmeasured = FloodMapHit(in_sfha=False, distance_to_nearest_m=None)
+    assert combine(unmeasured, None)[1] is None
+    # One real measurement is still used.
+    assert combine(unmeasured, outside(300.0))[1] == 300.0

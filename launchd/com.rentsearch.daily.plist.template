@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Runs the pipeline every morning at 7:00. This queues `run_now` and waits for the
+  worker to run it, so a scheduled run and a manual one take exactly the same path and
+  can never overlap.
+
+  __PROJECT__ is replaced by launchd/install.sh.
+-->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.rentsearch.daily</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>__PROJECT__/rentsearch</string>
+        <string>run</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>__PROJECT__</string>
+
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>7</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+    </dict>
+
+    <!-- If the laptop was asleep at 7:00, run as soon as it wakes. -->
+    <key>RunAtLoad</key>
+    <false/>
+
+    <key>StandardOutPath</key>
+    <string>__PROJECT__/data/logs/daily.log</string>
+    <key>StandardErrorPath</key>
+    <string>__PROJECT__/data/logs/daily.log</string>
+
+    <key>ProcessType</key>
+    <string>Background</string>
+</dict>
+</plist>
