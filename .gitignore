@@ -1,1 +1,17 @@
 .env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+uv.lock
+
+# Runtime data. Static datasets are rebuilt by the setup jobs; job artifacts and
+# databases are local to one laptop.
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/jobs/
+data/static/*.bak-*
+
+.DS_Store
