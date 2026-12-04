@@ -1,0 +1,383 @@
+"""One daily run, end to end.
+
+Fetch alerts -> parse -> geocode -> de-duplicate -> scan -> flag -> summarize -> save.
+
+Nothing in here may let one bad listing, one failed parse or one dead API end the run.
+A run with any scan errors finishes `partial`; only an authentication failure, which
+means nothing can work, finishes `failed`.
+
+# SPEC: four corrections to the spec's pseudocode, all about not losing work:
+#   * parses run with return_exceptions, so one failed parse cannot abort the gather and
+#     contradict "scans never raise"; the spec's zip(alerts, parsed) also required
+#     order preservation that gather_limited did not promise.
+#   * geocoding runs concurrently instead of sequentially inside a comprehension, and a
+#     listing dropped for a bad address is logged and counted instead of vanishing.
+#   * cached() locks on (cache_name, building_key) rather than building_key alone --
+#     with one lock per building the spec's own asyncio.gather of building_scan and
+#     environment_scan would run serially, since both share the key.
+#   * a scan carrying a retryable error is not cached, so one 503 cannot hide a
+#     building's data for the full TTL.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from collections.abc import Awaitable, Callable
+from datetime import datetime, timedelta
+from typing import Any, TypeVar
+
+from . import llm
+from .config import load_config
+from .geo.geocode import geocode
+from .ingest.dedupe import merge
+from .ingest.gmail_imap import Connect, fetch_alerts
+from .ingest.parse_alert import parse_alert
+from .models import (
+    Destination,
+    EnrichedListing,
+    Listing,
+    Location,
+    ParsedListing,
+    RawAlert,
+    RunSummary,
+    SourceInfo,
+    now_nyc,
+)
+from .report.flags import compute_flags
+from .report.summarize import summarize
+from .scans import building as building_scan_module
+from .scans import environment as environment_scan_module
+from .scans.building import building_scan
+from .scans.commute import backfill_commutes, commutes
+from .scans.comparison import compare
+from .scans.environment import environment_scan
+from .store import Store, open_store
+
+log = logging.getLogger(__name__)
+
+T = TypeVar("T")
+
+
+async def gather_limited(
+    factories: list[Callable[[], Awaitable[T]]], limit: int
+) -> list[T | BaseException]:
+    """Run at most `limit` coroutines at a time, preserving order.
+
+    Exceptions are returned in place, never raised: the caller decides what one
+    failure costs.
+    """
+    semaphore = asyncio.Semaphore(max(1, limit))
+
+    async def run(factory: Callable[[], Awaitable[T]]) -> T:
+        async with semaphore:
+            return await factory()
+
+    return await asyncio.gather(
+        *(run(factory) for factory in factories), return_exceptions=True
+    )
+
+
+class ScanCache:
+    """Per-key locks plus TTL reads, so two units in one building scan it once."""
+
+    def __init__(self, store: Store, bypass: set[str] | None = None):
+        self.store = store
+        self.bypass = bypass or set()
+        self._locks: dict[tuple[str, str], asyncio.Lock] = {}
+
+    def _lock(self, cache: str, key: str) -> asyncio.Lock:
+        # Keyed by (cache, building_key): locking on the building alone would serialise
+        # the building and environment scans, which are meant to run together.
+        return self._locks.setdefault((cache, key), asyncio.Lock())
+
+    async def building(self, listing: Listing):
+        async with self._lock("building", listing.building_key):
+            if "building" not in self.bypass:
+                cached = self.store.get_building_scan(listing.building_key)
+                if cached is not None:
+                    return cached
+            scan = await building_scan(listing)
+            if building_scan_module.is_cacheable(scan):
+                self.store.save_building_scan(scan)
+            return scan
+
+    async def environment(self, listing: Listing):
+        async with self._lock("environment", listing.building_key):
+            if "environment" not in self.bypass:
+                cached = self.store.get_environment_scan(listing.building_key)
+                if cached is not None:
+                    return cached
+            scan = await environment_scan(listing)
+            if environment_scan_module.is_cacheable(scan):
+                self.store.save_environment_scan(scan)
+            return scan
+
+
+# ---------- the stages ----------
+
+
+async def _parse_alerts(
+    alerts: list[RawAlert], limit: int
+) -> tuple[list[tuple[RawAlert, list[ParsedListing]]], list[str], list[str]]:
+    """(alert, listings) per alert that parsed, plus the ids that parsed and failed."""
+    parsed = await gather_limited([lambda a=a: parse_alert(a) for a in alerts], limit)
+
+    ok: list[tuple[RawAlert, list[ParsedListing]]] = []
+    parsed_ids: list[str] = []
+    failed_ids: list[str] = []
+    for alert, result in zip(alerts, parsed, strict=True):
+        if isinstance(result, BaseException):
+            log.warning("parse failed for %s: %s", alert.message_id, result)
+            failed_ids.append(alert.message_id)
+            continue
+        ok.append((alert, result.listings))
+        parsed_ids.append(alert.message_id)
+    return ok, parsed_ids, failed_ids
+
+
+async def _geocode_all(
+    rows: list[tuple[ParsedListing, SourceInfo]], store: Store, limit: int
+) -> tuple[list[tuple[ParsedListing, Location, SourceInfo]], list[str]]:
+    """Geocode concurrently. Listings with an unusable address are logged, not dropped silently."""
+    located = await gather_limited(
+        [lambda d=details: geocode(d, store=store) for details, _source in rows], limit
+    )
+
+    kept: list[tuple[ParsedListing, Location, SourceInfo]] = []
+    problems: list[str] = []
+    for (details, source), result in zip(rows, located, strict=True):
+        if isinstance(result, BaseException):
+            message = f"geocode failed for {details.street_address!r}: {result}"
+            log.warning(message)
+            problems.append(message)
+            continue
+        if result is None:
+            message = f"{details.street_address!r} is not a usable NYC address; skipped"
+            log.info(message)
+            problems.append(message)
+            continue
+        kept.append((details, result, source))
+    return kept, problems
+
+
+async def enrich_listing(
+    listing: Listing,
+    destinations: list[Destination],
+    cache: ScanCache,
+    store: Store,
+    run_id: str,
+) -> EnrichedListing:
+    """Run all four scans for one listing, then flag and summarize it."""
+    bypass_commute = "commute" in cache.bypass
+    building, environment, (commute_times, commute_errors), comparison = await asyncio.gather(
+        cache.building(listing),
+        cache.environment(listing),
+        commutes(listing, destinations, store=store, bypass_cache=bypass_commute),
+        compare(listing, store=store),
+    )
+
+    enriched = EnrichedListing(
+        listing=listing,
+        building=building,
+        environment=environment,
+        commutes=commute_times,
+        comparison=comparison,
+        report=None,
+        run_id=run_id,
+    )
+    if commute_errors:
+        enriched.building.errors.extend(commute_errors)
+
+    enriched.report = await summarize(enriched, compute_flags(enriched))
+    store.save_enriched(enriched)
+    return enriched
+
+
+async def refresh_reports(
+    listing_ids: list[str], destinations: list[Destination], store: Store
+) -> int:
+    """Recompute flags and summaries from the authoritative tables.
+
+    # SPEC: the spec's backfill_commutes writes the `commutes` table, but
+    # EnrichedListing.commutes is frozen into `enriched.data_json`, so the dashboard
+    # would keep showing the old figures and COMMUTE_LONG would stay stale. The commutes
+    # table is authoritative, so a backfill has to refresh the listings it touched.
+    """
+    refreshed = 0
+    for listing_id in listing_ids:
+        enriched = store.get_enriched(listing_id)
+        if enriched is None:
+            continue
+        fresh = store.commutes_for(enriched.listing.building_key)
+        wanted = {d.destination_id for d in destinations}
+        enriched.commutes = [c for c in fresh if c.destination_id in wanted]
+        enriched.report = await summarize(enriched, compute_flags(enriched))
+        store.save_enriched(enriched)
+        refreshed += 1
+    return refreshed
+
+
+# ---------- the run ----------
+
+
+async def run(
+    store: Store | None = None,
+    connect: Connect | None = None,
+    bypass: set[str] | None = None,
+    only_listing_ids: list[str] | None = None,
+) -> RunSummary:
+    """One pipeline run. Returns the run summary; never raises for a per-listing problem."""
+    config = load_config()
+    owns_store = store is None
+    store = store or open_store()
+
+    run_summary = store.start_run()
+    token = llm.current_run_id.set(run_summary.run_id)
+    counts: dict[str, int] = {}
+    errors: list[str] = []
+
+    try:
+        destinations = store.destinations()
+        since = store.last_successful_run_at() or (
+            now_nyc() - timedelta(days=config.alerts.lookback_days)
+        )
+
+        # ---- ingest ----
+        try:
+            fetched = fetch_alerts(since, store=store, connect=connect)
+        except Exception as exc:  # noqa: BLE001
+            # No mail means no run. This is the one failure that ends it.
+            log.error("could not fetch alerts: %s", exc)
+            run_summary.status = "failed"
+            run_summary.errors = [f"imap: {exc}"]
+            return store.finish_run(run_summary)
+
+        for alert in fetched:
+            store.save_alert(alert, run_id=run_summary.run_id)
+
+        pending = store.alerts_needing_parse()
+        by_id = {alert.message_id: alert for alert in fetched}
+        to_parse = [
+            by_id.get(row["message_id"]) or _alert_from_row(row) for row in pending
+        ]
+        to_parse = [alert for alert in to_parse if alert is not None]
+        counts["alerts"] = len(to_parse)
+
+        parsed, parsed_ids, failed_ids = await _parse_alerts(to_parse, limit=4)
+        for message_id in failed_ids:
+            store.mark_alert_failed(message_id)
+        errors.extend(f"parse failed: {mid}" for mid in failed_ids)
+
+        rows = [
+            (details, alert.source)
+            for alert, listings in parsed
+            for details in listings
+        ]
+        counts["parsed_listings"] = len(rows)
+
+        located, geo_problems = await _geocode_all(
+            rows, store, limit=config.scan.listing_concurrency
+        )
+        counts["geocoded"] = len(located)
+        counts["dropped_addresses"] = len(geo_problems)
+        errors.extend(geo_problems)
+
+        listing_counts = {
+            alert.message_id: len(listings) for alert, listings in parsed
+        }
+        store.mark_alerts_processed(parsed_ids, listing_counts)
+
+        # ---- de-duplicate ----
+        merged = merge(located, store)
+        counts["listings"] = len(merged)
+
+        if only_listing_ids is not None:
+            wanted = set(only_listing_ids)
+            to_scan = [l for l in merged if l.listing_id in wanted]
+            to_scan += [
+                l
+                for lid in wanted
+                if (l := store.get_listing(lid)) is not None
+                and l.listing_id not in {x.listing_id for x in to_scan}
+            ]
+        else:
+            to_scan = [l for l in merged if store.needs_scan(l)]
+
+        # Oldest first, so a backlog drains in a predictable order rather than
+        # starving the same listings every run.
+        to_scan.sort(key=lambda l: l.first_seen)
+        capped = to_scan[: config.scan.max_listings_per_run]
+        if len(to_scan) > len(capped):
+            message = (
+                f"{len(to_scan) - len(capped)} listing(s) deferred to the next run "
+                f"(max_listings_per_run={config.scan.max_listings_per_run})"
+            )
+            log.info(message)
+            errors.append(message)
+        counts["scanned"] = len(capped)
+
+        # ---- enrich ----
+        cache = ScanCache(store, bypass=bypass)
+        results = await gather_limited(
+            [
+                lambda l=listing: enrich_listing(
+                    l, destinations, cache, store, run_summary.run_id
+                )
+                for listing in capped
+            ],
+            limit=config.scan.listing_concurrency,
+        )
+
+        scan_errors = 0
+        for listing, result in zip(capped, results, strict=True):
+            if isinstance(result, BaseException):
+                message = f"enrich failed for {listing.listing_id}: {result}"
+                log.warning(message)
+                errors.append(message)
+                continue
+            parts = list(result.building.errors) + list(result.environment.errors)
+            scan_errors += len(parts)
+            errors.extend(f"{listing.listing_id}: {part.part}" for part in parts)
+        counts["scan_errors"] = scan_errors
+
+        # ---- backfill new or edited destinations ----
+        stale = store.listings_missing_commutes(destinations)
+        stale = [l for l in stale if l.listing_id not in {c.listing_id for c in capped}]
+        if stale:
+            filled = await backfill_commutes(stale, destinations, store)
+            counts["commutes_backfilled"] = len(filled)
+            counts["reports_refreshed"] = await refresh_reports(
+                list(filled), destinations, store
+            )
+
+        run_summary.counts = counts
+        run_summary.errors = errors[:50]
+        run_summary.status = "partial" if errors else "ok"
+        return store.finish_run(run_summary)
+    finally:
+        llm.current_run_id.reset(token)
+        if owns_store:
+            store.close()
+
+
+def _alert_from_row(row: dict[str, Any]) -> RawAlert | None:
+    """Rebuild a stored alert so a failed parse can be retried without re-fetching."""
+    try:
+        return RawAlert(
+            message_id=row["message_id"],
+            source=SourceInfo(
+                key=row["source_key"] or "unknown",
+                label=row["source_label"] or "Unknown",
+                known=bool(row["source_known"]),
+                sender=row["sender"] or "",
+            ),
+            fetched_from=row["fetched_from"] or "inbox",
+            received_at=datetime.fromisoformat(row["received_at"]),
+            subject=row["subject"] or "",
+            html=row["html"],
+            text=row["text"],
+        )
+    except (KeyError, TypeError, ValueError) as exc:
+        log.warning("could not rebuild stored alert %r: %s", row.get("message_id"), exc)
+        return None

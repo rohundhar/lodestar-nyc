@@ -1,0 +1,14 @@
+neighborhood,area,bed_bucket,rent_usd,statistic,period,captured_at,method
+Upper West Side,Manhattan,1BR,3800,median,Q3 2026,2026-12-01,manual
+Upper West Side,Manhattan,2BR,5400,median,Q3 2026,2026-12-01,manual
+Upper West Side,Manhattan,3+BR,7600,median,Q3 2026,2026-12-01,manual
+Hell's Kitchen,Manhattan,1BR,4100,median,Q3 2026,2026-12-01,manual
+Hell's Kitchen,Manhattan,2BR,5900,median,Q3 2026,2026-12-01,manual
+Washington Heights,Manhattan,1BR,2400,median,Q3 2026,2026-12-01,manual
+Upper East Side,Manhattan,1BR,3600,median,Q3 2026,2026-12-01,manual
+Williamsburg,Brooklyn,1BR,4200,median,Q3 2026,2026-12-01,manual
+Williamsburg,Brooklyn,2BR,5800,median,Q3 2026,2026-12-01,manual
+Bedford-Stuyvesant,Brooklyn,1BR,2900,median,Q3 2026,2026-12-01,manual
+Park Slope,Brooklyn,1BR,3300,median,Q3 2026,2026-12-01,manual
+Astoria,Queens,1BR,2600,median,Q3 2026,2026-12-01,manual
+Long Island City,Queens,1BR,3500,median,Q3 2026,2026-12-01,manual

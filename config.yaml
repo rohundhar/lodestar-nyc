@@ -1,0 +1,39 @@
+# RentSearchV2 settings. Secrets live in .env, never here.
+alerts:
+  lookback_days: 3          # first run only; later runs start from the last successful run
+  known_sources:            # read straight from INBOX, no filter needed; also used to name a source
+    streeteasy:     {label: StreetEasy,     domains: [streeteasy.com]}
+    zillow:         {label: Zillow,         domains: [zillow.com]}
+    apartments_com: {label: Apartments.com, domains: [apartments.com]}
+  label: RentSearch         # Gmail label for any other site; every message under it is read
+
+commute:
+  max_destinations: 3       # the destinations themselves are saved from the dashboard Settings page
+  depart_local_time: "08:30"  # next weekday
+
+models:
+  parser: claude-haiku-5-5
+  environment_agent: claude-sonnet-5-5
+  neighborhood_match: claude-haiku-5-5
+  report: claude-haiku-5-5
+
+scan:
+  listing_concurrency: 4
+  places_per_category: 3
+  start_radius_m: 800
+  max_radius_m: 4000
+  violations_window_years: 5
+  near_flood_m: 200
+  max_listings_per_run: 60
+
+cache_ttl_days: {building: 30, environment: 90, commute: 90}
+
+admin:
+  job_poll_seconds: 2
+  keep_static_backups: 5    # older *.bak files are deleted after an upload or setup job
+
+badges:                     # minutes: near <= a, ok <= b, else far
+  default: [5, 12]          # walking
+  grocery: [8, 15]
+  library: [10, 20]
+  commute: [30, 45]         # transit

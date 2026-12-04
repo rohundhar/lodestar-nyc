@@ -1,0 +1,20 @@
+#!/bin/bash
+# Run a RentSearch command:  ./rentsearch doctor
+#                            ./rentsearch destination add "Work" "350 Fifth Ave, New York, NY"
+#
+# This wrapper exists so commands with arguments are easy to type, and so the two
+# environment quirks below are handled for you rather than being your problem:
+#   * `uv run` without --no-sync re-syncs on every call, and uv marks the editable
+#     install's .pth files with macOS's hidden flag, which CPython's site.py then skips.
+#   * PYTHONPATH makes both packages importable regardless of that flag.
+set -euo pipefail
+
+cd "$(dirname "$0")"
+
+if [ ! -d .venv ]; then
+    echo "Not installed yet. Run:  make setup" >&2
+    exit 1
+fi
+
+export PYTHONPATH="core:dashboard"
+exec uv run --no-sync rentsearch "$@"

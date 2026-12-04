@@ -1,0 +1,38 @@
+[project]
+name = "rentsearch-workspace"
+version = "0.1.0"
+description = "RentSearchV2 — NYC rental research pipeline (uv workspace root)"
+requires-python = ">=3.12"
+dependencies = [
+    "rentsearch",
+    "rentsearch-dashboard",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["core", "dashboard"]
+
+[tool.uv.sources]
+rentsearch = { workspace = true }
+rentsearch-dashboard = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "respx>=0.21",
+    "import-linter>=2.1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["core/tests", "dashboard/tests"]
+# The default suite is offline. Live tests need `pytest -m live`.
+addopts = "-m 'not live'"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "live: hits real network services; run only with `pytest -m live`",
+]
+filterwarnings = ["error::DeprecationWarning:rentsearch.*"]

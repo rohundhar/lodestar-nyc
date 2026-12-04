@@ -1,0 +1,40 @@
+# Layer boundary contract (Technical Spec, "Layer boundary").
+# Runs with the test suite:  make lint   (or: uv run lint-imports)
+#
+# `forbidden_modules` lists every core module the dashboard may NOT reach, which is
+# every core module except api and api_models. It names only modules that exist;
+# tests/test_layer_boundary.py fails if a new core module is added without being
+# listed here, so the enumeration cannot silently fall behind.
+[importlinter]
+root_packages =
+    rentsearch
+    rentsearch_dashboard
+include_external_packages = False
+
+[importlinter:contract:dashboard-only-through-api]
+name = Dashboard reaches core only through rentsearch.api / rentsearch.api_models
+type = forbidden
+source_modules =
+    rentsearch_dashboard
+forbidden_modules =
+    rentsearch.cli
+    rentsearch.config
+    rentsearch.geo
+    rentsearch.ingest
+    rentsearch.jobs
+    rentsearch.llm
+    rentsearch.models
+    rentsearch.orchestrator
+    rentsearch.report
+    rentsearch.scans
+    rentsearch.setup
+    rentsearch.store
+    rentsearch.tools
+
+[importlinter:contract:core-never-imports-dashboard]
+name = Core never imports the dashboard
+type = forbidden
+source_modules =
+    rentsearch
+forbidden_modules =
+    rentsearch_dashboard
