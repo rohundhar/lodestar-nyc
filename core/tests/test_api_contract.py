@@ -207,8 +207,13 @@ def test_commute_minutes_are_keyed_by_destination_id(demo: Path):
     """# SPEC: keyed by id, not name, so renaming a destination cannot desync it."""
     row = next(r for r in api.list_listings() if r.neighborhood == "St. George")
     assert set(row.commute_min) == {1, 2}
-    assert row.commute_min[1] == 67
-    assert row.commute_min[2] is None, "no transit route, and never a walking time"
+    assert set(row.commute_mode) == {1, 2}
+
+    # No transit route to Work, so it is a drive -- and the row says which.
+    assert row.commute_min[1] == 58
+    assert row.commute_mode[1] == "drive"
+    # And neither mode reached Gym. Never a walking time in its place.
+    assert row.commute_min[2] is None
 
 
 def test_get_listing_returns_the_row_and_the_full_scan(demo: Path):
@@ -343,3 +348,65 @@ def test_saving_a_destination_requires_a_name_and_address(demo: Path):
         api.save_destination("", "350 Fifth Ave")
     with pytest.raises(api.ApiError):
         api.save_destination("Work", "   ")
+
+
+# ---------- what the map needs ----------
+
+
+def test_listing_map_carries_the_listing_its_surroundings_and_destinations(demo: Path):
+    row = next(r for r in api.list_listings() if r.neighborhood == "Upper West Side")
+    found = api.listing_map(row.listing_id)
+
+    assert found is not None
+    kinds = {pin.kind for pin in found.pins}
+    assert "listing" in kinds, "the apartment itself is a pin"
+    assert {"grocery", "subway", "coffee", "deli", "park", "library"} & kinds
+    assert "destination" in kinds, "the saved destinations are on the map too"
+    assert (found.center_lat, found.center_lng) == (row.lat, row.lng)
+
+
+def test_every_map_pin_has_coordinates_and_something_to_say(demo: Path):
+    found = api.listing_map(api.list_listings()[0].listing_id)
+    for pin in found.pins:
+        assert pin.name
+        assert -90 <= pin.lat <= 90 and -180 <= pin.lng <= 180
+        assert pin.detail, f"{pin.kind} pin has no detail text"
+
+
+def test_a_walkable_pin_says_how_long_the_walk_is(demo: Path):
+    found = api.listing_map(api.list_listings()[0].listing_id)
+    walkable = [p for p in found.pins if p.kind in ("grocery", "coffee", "deli", "park")]
+    assert walkable
+    for pin in walkable:
+        assert "min walk" in pin.detail
+        assert pin.walk_min is not None
+
+
+def test_a_destination_pin_says_how_it_is_reached(demo: Path):
+    found = api.listing_map(api.list_listings()[0].listing_id)
+    destinations = [p for p in found.pins if p.kind == "destination"]
+    assert destinations
+    for pin in destinations:
+        assert "by transit" in pin.detail or "driving" in pin.detail or "no route" in pin.detail
+        assert "min walk" not in pin.detail, "a commute is never a walk"
+
+
+def test_a_subway_pin_carries_its_lines(demo: Path):
+    found = api.listing_map(api.list_listings()[0].listing_id)
+    subway = [p for p in found.pins if p.kind == "subway"]
+    if subway:
+        assert any(p.lines for p in subway)
+
+
+def test_listing_map_for_an_unknown_listing(demo: Path):
+    assert api.listing_map("nope") is None
+
+
+def test_rows_say_how_each_commute_is_made(demo: Path):
+    """So a 40-minute drive is never read as a 40-minute train."""
+    rows = api.list_listings()
+    assert any(row.commute_mode for row in rows)
+    for row in rows:
+        for destination_id, mode in row.commute_mode.items():
+            assert mode in ("transit", "drive", None)
+            assert destination_id in row.commute_min

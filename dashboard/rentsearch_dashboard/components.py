@@ -32,6 +32,86 @@ FLOOD_HELP: dict[str, str] = {
 BADGE = {"near": "🟢", "ok": "🟡", "far": "🔴"}
 FLAG_ICON = {"good": "🟢", "warn": "🟠", "bad": "🔴"}
 
+CATEGORY_ORDER = ("grocery", "subway", "coffee", "deli", "park", "library")
+PIN_ORDER = (*CATEGORY_ORDER, "destination")
+
+# A glyph per category, and it is NOT decoration -- it is how identity is carried.
+#
+# A map is an "all pairs" form: any two pins can end up side by side, so every pair of
+# colours has to be distinguishable, not just neighbours in a legend. Running the
+# palette validator over these seven categories fails that test and no subset of seven
+# passes it -- green/orange collapses to deltaE 3.6 for protanopia, and red/orange sits at
+# 9.4 even with normal colour vision. Only three colours clear all-pairs.
+#
+# So the glyph is the primary channel and colour supports it: someone who cannot
+# separate the greens still reads the cart, the train and the tree. That is also what
+# keeps identity from being colour-alone.
+CATEGORY_GLYPH = {
+    "grocery": "🛒",
+    "subway": "🚇",
+    "coffee": "☕",
+    "deli": "🥪",
+    "park": "🌳",
+    "library": "📚",
+    "destination": "🎯",
+    "listing": "🏠",
+}
+CATEGORY_LABEL = {
+    "grocery": "Grocery",
+    "subway": "Subway",
+    "coffee": "Coffee",
+    "deli": "Deli / bodega",
+    "park": "Park",
+    "library": "Library",
+    "destination": "Your destinations",
+    "listing": "This apartment",
+}
+
+# The documented categorical slots, in their documented order. Colour is the supporting
+# channel here, so the order is kept as published rather than re-tuned.
+CATEGORY_RGB: dict[str, tuple[int, int, int]] = {
+    "grocery": (0, 184, 148),      # aqua
+    "subway": (37, 125, 224),      # blue
+    "coffee": (244, 114, 48),      # orange
+    "deli": (242, 166, 0),         # yellow
+    "park": (0, 138, 23),          # green
+    "library": (106, 76, 226),     # violet
+    "destination": (236, 70, 71),  # red
+    "listing": (25, 25, 25),       # the anchor: near-black, and the largest mark
+}
+
+# Which badge thresholds apply to each category.
+_BADGE_KEY = {"grocery": "grocery", "library": "library"}
+
+
+def badge_key(category: str) -> str:
+    return _BADGE_KEY.get(category, "default")
+
+
+def rgb_css(category: str) -> str:
+    red, green, blue = CATEGORY_RGB.get(category, (128, 128, 128))
+    return f"rgb({red},{green},{blue})"
+
+
+def category_legend(categories, counts: dict[str, int] | None = None) -> None:
+    """Swatch + glyph + name, so identity never rests on colour alone."""
+    counts = counts or {}
+    items = [c for c in categories if counts.get(c, 1)]
+    if not items:
+        return
+    columns = st.columns(len(items))
+    for column, category in zip(columns, items, strict=True):
+        count = counts.get(category)
+        suffix = f" ({count})" if count else ""
+        column.markdown(
+            f"<span style='display:inline-block;width:11px;height:11px;border-radius:50%;"
+            f"background:{rgb_css(category)};margin-right:6px;"
+            f"vertical-align:middle'></span>"
+            f"{CATEGORY_GLYPH.get(category, '')} {CATEGORY_LABEL.get(category, category)}"
+            f"{suffix}",
+            unsafe_allow_html=True,
+        )
+
 
 @st.cache_data(ttl=10)
 def ui_config() -> UiConfig:

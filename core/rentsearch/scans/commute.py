@@ -1,8 +1,9 @@
-"""Door-to-door NYC transit time from a listing to each saved destination.
+"""Door-to-door time from a listing to each saved destination.
 
-Transit only, never walking-only: if Google finds no transit route, the answer is None
-with a ScanError. A two-hour walk shown where a commute belongs would be worse than an
-honest blank.
+Transit first. If Google finds no transit route at all -- which really happens in parts
+of Staten Island and eastern Queens -- fall back to driving and say so. Never walking:
+a two-hour walk shown where a commute belongs would be worse than an honest blank, and
+walking is reserved for the nearby-place categories a renter actually walks to.
 
 Results are cached per (building_key, destination_id), and editing a destination's
 address invalidates its rows via the destination's updated_at.
@@ -56,45 +57,48 @@ async def one_commute(
         "computed_at": now_nyc(),
     }
 
-    try:
-        trip = await routes.transit_route(origin, target, depart_at)
-    except HttpError as exc:
+    def failed(message: str, retryable: bool) -> tuple[CommuteTime, ScanError]:
         return (
             CommuteTime(**base),
             ScanError(
                 part=f"commute:{destination.destination_id}",
-                message=str(exc),
-                retryable=exc.retryable,
-            ),
-        )
-    except Exception as exc:  # noqa: BLE001 - a scan never raises
-        return (
-            CommuteTime(**base),
-            ScanError(
-                part=f"commute:{destination.destination_id}",
-                message=str(exc),
-                retryable=False,
+                message=message,
+                retryable=retryable,
             ),
         )
 
+    # 1. Transit, which is what almost every NYC commute actually is.
+    try:
+        trip = await routes.transit_route(origin, target, depart_at)
+    except HttpError as exc:
+        return failed(str(exc), exc.retryable)
+    except Exception as exc:  # noqa: BLE001 - a scan never raises
+        return failed(str(exc), False)
+
+    # 2. Driving, only when there is no transit route at all. Never walking.
     if trip is None:
-        # No transit route. Never substitute a walking time.
-        return (
-            CommuteTime(**base),
-            ScanError(
-                part=f"commute:{destination.destination_id}",
-                message=f"no transit route to {destination.name}",
-                retryable=False,
-            ),
+        log.info(
+            "no transit route to %s; trying driving", destination.name
         )
+        try:
+            trip = await routes.drive_route(origin, target, depart_at)
+        except HttpError as exc:
+            return failed(f"no transit route, and driving failed: {exc}", exc.retryable)
+        except Exception as exc:  # noqa: BLE001
+            return failed(f"no transit route, and driving failed: {exc}", False)
+
+    if trip is None:
+        return failed(f"no transit or driving route to {destination.name}", False)
 
     return (
         CommuteTime(
             **base,
+            mode=trip.mode,
             transit_min=trip.transit_min,
             walk_min=trip.walk_min,
             transfers=trip.transfers,
             lines=trip.lines,
+            distance_m=trip.distance_m,
         ),
         None,
     )

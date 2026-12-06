@@ -28,18 +28,26 @@ make dashboard       # the REAL database, from RENTSEARCH_DB
 it. All real UI code lives in the `rentsearch_dashboard` package:
 
 ```
-app.py                              -> rentsearch_dashboard/home.py
-pages/1_Listings.py                 -> rentsearch_dashboard/listings.py
-pages/2_Map.py                      -> rentsearch_dashboard/map_view.py
-pages/3_Settings.py                 -> rentsearch_dashboard/settings_view.py
-pages/9_Admin.py                    -> rentsearch_dashboard/admin.py
-                                       rentsearch_dashboard/components.py  (shared)
+app.py              -> map_view.py     the PRIMARY view: click a dot to select
+pages/1_Listings.py -> listings.py     the table
+pages/2_Settings.py -> settings_view.py
+pages/3_Overview.py -> home.py
+pages/9_Admin.py    -> admin.py
+                       detail.py       one listing, in full (map and table share it)
+                       components.py   formatting, badges, the category encoding
 ```
 
 **Keep it that way.** A Streamlit page is a loose script, not a module of the package,
 so `lint-imports` cannot see it — a forbidden import made from a page would slip past
 the layer contract. Putting the code in the package is what keeps it covered.
 (`core/tests/test_layer_boundary.py` also parses the pages' imports as a backstop.)
+
+**The category encoding is not cosmetic.** A map is an "all pairs" form: any two pins
+can end up side by side, so every pair of colours has to be separable, not just
+neighbours in a legend. The palette validator fails on seven categories and no subset of
+seven passes -- green/orange collapses to ΔE 3.6 for protanopia. So `components.py` gives
+each category a **glyph**, which carries identity, and colour only supports it. Keep it
+that way: if you add a category, give it a glyph.
 
 Near/ok/far badge thresholds come from `api.ui_config()`, not from `config.yaml` directly.
 

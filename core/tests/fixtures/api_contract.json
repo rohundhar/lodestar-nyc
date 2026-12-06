@@ -152,6 +152,9 @@
       "commute_min": {
         "required": false
       },
+      "commute_mode": {
+        "required": false
+      },
       "comparison_uncertain": {
         "required": false
       },

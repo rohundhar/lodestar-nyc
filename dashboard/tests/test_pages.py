@@ -15,21 +15,28 @@ PROJECT = Path(__file__).resolve().parents[2]
 APP = PROJECT / "dashboard" / "app.py"
 PAGES = PROJECT / "dashboard" / "pages"
 
+# app.py IS the map: it is the primary view.
+MAP = APP
 LISTINGS = PAGES / "1_Listings.py"
-MAP = PAGES / "2_Map.py"
-SETTINGS = PAGES / "3_Settings.py"
+SETTINGS = PAGES / "2_Settings.py"
+OVERVIEW = PAGES / "3_Overview.py"
 ADMIN = PAGES / "9_Admin.py"
-EVERY_PAGE = [APP, LISTINGS, MAP, SETTINGS, ADMIN]
+EVERY_PAGE = [APP, LISTINGS, SETTINGS, OVERVIEW, ADMIN]
 
 
 # ---------- helpers ----------
 
 
-def run_page(script: Path, timeout: float = 60.0):
-    """Render one page. streamlit is imported lazily: it is slow to load."""
+def app_test(script: Path, timeout: float = 60.0):
+    """A page, built but not yet run -- so session_state can be set first."""
     from streamlit.testing.v1 import AppTest
 
-    test = AppTest.from_file(str(script), default_timeout=timeout)
+    return AppTest.from_file(str(script), default_timeout=timeout)
+
+
+def run_page(script: Path, timeout: float = 60.0):
+    """Render one page. streamlit is imported lazily: it is slow to load."""
+    test = app_test(script, timeout)
     test.run()
     return test
 
@@ -90,15 +97,15 @@ def test_the_page_renders_with_no_database_file(fresh_root: Path, script: Path):
 # ---------- home ----------
 
 
-def test_home_summarises_the_run(demo_root: Path):
-    test = run_page(APP)
+def test_overview_summarises_the_run(demo_root: Path):
+    test = run_page(OVERVIEW)
     text = all_text(test)
     assert "Last run" in text
     assert any(m.label == "Listings" and m.value == "8" for m in test.metric)
 
 
-def test_home_tells_you_what_to_do_when_there_is_nothing(empty_root: Path):
-    text = all_text(run_page(APP))
+def test_overview_tells_you_what_to_do_when_there_is_nothing(empty_root: Path):
+    text = all_text(run_page(OVERVIEW))
     assert "no researched listings yet" in text
     assert "rentsearch demo-db" in text, "it should offer the no-keys route"
 
@@ -187,24 +194,83 @@ def test_a_listing_with_no_comparison_says_why(demo_root: Path):
 # ---------- map ----------
 
 
-def test_the_map_draws_a_layer(demo_root: Path):
-    test = run_page(MAP)
-    assert not test.exception
-    assert "Dot size follows the rent" in all_text(test)
+def test_the_map_is_the_primary_view(demo_root: Path):
+    """app.py is the map, so it is what opens first."""
+    text = all_text(run_page(APP))
+    assert "Click an apartment" in text
 
 
-def test_the_map_legend_counts_the_bands(demo_root: Path):
+def test_the_map_explains_its_colours_when_nothing_is_selected(demo_root: Path):
     text = all_text(run_page(MAP))
     assert "below the area" in text
     assert "No comparison" in text
 
 
+def test_the_map_shows_the_headline_counts(demo_root: Path):
+    test = run_page(MAP)
+    labels = {m.label for m in test.metric}
+    assert {"Listings", "Below the area", "With a red flag", "Destinations"} <= labels
+
+
+def test_selecting_a_listing_draws_its_surroundings(demo_root: Path):
+    """What a click does, driven through the state a click sets."""
+    from rentsearch import api
+    from rentsearch_dashboard.map_view import SELECTED_KEY
+
+    listing_id = api.list_listings()[0].listing_id
+    test = app_test(MAP)
+    test.session_state[SELECTED_KEY] = listing_id
+    test.run()
+
+    assert not test.exception
+    text = all_text(test)
+    assert "Around the selected apartment" in text
+    # The legend names every category, by glyph as well as colour.
+    for label in ("Grocery", "Subway", "Coffee", "Deli", "Park", "Library"):
+        assert label in text, label
+    # And the full research for that listing is open underneath.
+    assert [tab.label for tab in test.tabs][:4] == [
+        "Building", "Environment", "Commute", "Comparison"
+    ]
+
+
+def test_a_selected_listing_can_be_cleared(demo_root: Path):
+    from rentsearch import api
+    from rentsearch_dashboard.map_view import SELECTED_KEY
+
+    test = app_test(MAP)
+    test.session_state[SELECTED_KEY] = api.list_listings()[0].listing_id
+    test.run()
+
+    clear = next(b for b in test.button if b.label == "Clear selection")
+    clear.click().run()
+    assert not test.exception
+    assert test.session_state[SELECTED_KEY] is None
+    assert "Click an apartment" in all_text(test)
+
+
+def test_a_selection_the_filters_exclude_is_dropped(demo_root: Path):
+    """Otherwise the detail panel shows a listing that is no longer on the map."""
+    from rentsearch import api
+    from rentsearch_dashboard.map_view import SELECTED_KEY
+
+    # The studio, then filter to 2-bed only.
+    studio = next(r for r in api.list_listings() if r.beds == 0)
+    test = app_test(MAP)
+    test.session_state[SELECTED_KEY] = studio.listing_id
+    test.run()
+    widget(test, "multiselect", "Bedrooms").select(2.0).run()
+
+    assert not test.exception
+    assert test.session_state[SELECTED_KEY] is None
+
+
 def test_the_map_handles_filtering_everything_out(demo_root: Path):
     test = run_page(MAP)
-    test.checkbox[0].check().run()   # hide flood zones
-    test.checkbox[1].check().run()   # only flood zones -- so nothing is left
+    widget(test, "checkbox", "Rent-stabilized buildings only").check().run()
+    widget(test, "multiselect", "Neighborhood").select("Financial District").run()
     assert not test.exception
-    assert "No listings to map" in all_text(test)
+    assert "No listings match these filters" in all_text(test)
 
 
 # ---------- settings ----------
@@ -220,7 +286,7 @@ def test_settings_lists_the_destinations(demo_root: Path):
 def test_settings_refuses_an_empty_form(demo_root: Path):
     """Two destinations exist and the limit is three, so the form is shown."""
     test = run_page(SETTINGS)
-    test.button[len(test.button) - 1].click().run()
+    next(b for b in test.button if b.label == "Save").click().run()
     assert not test.exception
     assert "Both a name and an address are needed." in all_text(test)
 

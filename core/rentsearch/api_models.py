@@ -100,6 +100,9 @@ class ListingRow(BaseModel):
     # Keyed by destination_id, not name: renaming a destination must not desync this
     # from the frozen enriched blobs.
     commute_min: dict[int, int | None] = {}
+    # "transit" or "drive" per destination, so a 40-minute drive is never shown as if
+    # it were a 40-minute train.
+    commute_mode: dict[int, str | None] = {}
     flags: list[Flag] = []
     verdict: str | None = None
     first_seen: datetime
@@ -169,6 +172,38 @@ class UiConfig(BaseModel):
         if minutes <= bounds.ok_max:
             return "ok"
         return "far"
+
+
+PinKind = Literal[
+    "listing", "grocery", "subway", "coffee", "deli", "park", "library", "destination"
+]
+
+
+class MapPin(BaseModel):
+    """One marker on the map.
+
+    The map needs coordinates for the places around a listing, not just the listing --
+    so this is its own view model rather than something a page has to dig out of the
+    nested scan data.
+    """
+
+    kind: PinKind
+    name: str
+    lat: float
+    lng: float
+    detail: str = ""              # "4 min walk", "28 min by transit"
+    walk_min: int | None = None
+    lines: list[str] = []         # subway only
+    why_kept: str | None = None
+
+
+class ListingMap(BaseModel):
+    """Everything the map draws once a listing is selected."""
+
+    listing_id: str
+    center_lat: float
+    center_lng: float
+    pins: list[MapPin] = []
 
 
 class FilterOptions(BaseModel):

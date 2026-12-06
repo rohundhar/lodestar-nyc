@@ -178,15 +178,26 @@ FULL_PLACES = {
 }
 
 
-def _commute(destination_id: int, name: str, minutes: int | None, lines: list[str], transfers=0):
+def _commute(
+    destination_id: int,
+    name: str,
+    minutes: int | None,
+    lines: list[str],
+    transfers=0,
+    mode: str = "transit",
+    distance_m: int | None = None,
+):
+    driving = mode == "drive"
     return CommuteTime(
         destination_id=destination_id,
         destination_name=name,
         depart_at=datetime(2026, 12, 7, 8, 30, tzinfo=NYC_TZ),
+        mode=mode,
         transit_min=minutes,
-        walk_min=9 if minutes else None,
-        transfers=transfers if minutes else None,
-        lines=lines,
+        walk_min=None if driving or minutes is None else 9,
+        transfers=None if driving or minutes is None else transfers,
+        lines=[] if driving else lines,
+        distance_m=distance_m if driving else None,
         computed_at=NOW,
     )
 
@@ -509,14 +520,16 @@ def _seed_listings(store: Store, run_id: str, work: Destination, gym: Destinatio
                       retryable=False),
         ]),
         commutes=[
-            _commute(work.destination_id, "Work", 67, ["SIR", "1"], 2),
+            # No transit route to Work, so this is a drive -- and says so.
+            _commute(work.destination_id, "Work", 58, [], mode="drive", distance_m=34_200),
+            # And neither mode found a route to Gym.
             _commute(gym.destination_id, "Gym", None, []),
         ],
         comparison=_comparison("St. George", "1BR", 2100, 1950),
         report=ListingReport(
-            verdict="Much cheaper, but over an hour to Work and no route to Gym.",
+            verdict="Much cheaper, but Work is a 58-minute drive and Gym has no route.",
             pros=["7.1% under the area median"],
-            cons=["67 min to Work", "No transit route to Gym", "No subway nearby"],
+            cons=["58 min drive to Work", "No route to Gym", "No subway nearby"],
         ),
         run_id=run_id,
     ))

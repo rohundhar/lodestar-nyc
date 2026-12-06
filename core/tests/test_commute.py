@@ -105,18 +105,87 @@ async def test_minutes_lines_and_transfers_are_parsed():
     assert commute.destination_name == "Campus"
 
 
+def drive_route_response(seconds: int = 2100, metres: int = 18500) -> dict:
+    return {"routes": [{"duration": f"{seconds}s", "distanceMeters": metres}]}
+
+
 @respx.mock
-async def test_no_transit_route_gives_none_and_an_error_never_a_walking_time():
-    """# SPEC: the scan never falls back to walking."""
+async def test_no_transit_route_falls_back_to_driving():
+    """Real for parts of Staten Island and eastern Queens. Never a walking time."""
+    respx.post(ROUTES_URL).mock(
+        side_effect=[
+            httpx.Response(200, json=no_route()),            # TRANSIT finds nothing
+            httpx.Response(200, json=drive_route_response()),  # DRIVE does
+        ]
+    )
+    commute, error = await one_commute(
+        sample_listing(), sample_destination(), next_weekday_departure()
+    )
+    assert error is None
+    assert commute.mode == "drive"
+    assert commute.is_driving is True
+    assert commute.transit_min == 35
+    assert commute.distance_m == 18500
+    assert commute.walk_min is None, "a drive has no in-trip walking"
+    assert commute.lines == []
+
+
+@respx.mock
+async def test_the_fallback_asks_for_driving_not_walking():
+    """# SPEC: walking is reserved for the nearby-place categories."""
+    import json
+
+    route = respx.post(ROUTES_URL).mock(
+        side_effect=[
+            httpx.Response(200, json=no_route()),
+            httpx.Response(200, json=drive_route_response()),
+        ]
+    )
+    await one_commute(sample_listing(), sample_destination(), next_weekday_departure())
+
+    modes = [json.loads(call.request.content)["travelMode"] for call in route.calls]
+    assert modes == ["TRANSIT", "DRIVE"]
+    assert "WALK" not in modes, "a commute is never walked"
+
+
+@respx.mock
+async def test_a_transit_route_means_driving_is_never_asked_for():
+    route = respx.post(ROUTES_URL).mock(
+        return_value=httpx.Response(200, json=one_transfer_route())
+    )
+    commute, error = await one_commute(
+        sample_listing(), sample_destination(), next_weekday_departure()
+    )
+    assert error is None
+    assert commute.mode == "transit"
+    assert route.call_count == 1, "no point paying for a drive we will not show"
+
+
+@respx.mock
+async def test_neither_mode_routing_gives_none_and_an_error():
     respx.post(ROUTES_URL).mock(return_value=httpx.Response(200, json=no_route()))
     commute, error = await one_commute(
         sample_listing(), sample_destination(), next_weekday_departure()
     )
     assert commute.transit_min is None
-    assert commute.walk_min is None
+    assert commute.walk_min is None, "never a walking time"
     assert error is not None
-    assert "no transit route" in error.message
+    assert "no transit or driving route" in error.message
     assert error.retryable is False
+
+
+@respx.mock
+async def test_a_driving_failure_after_no_transit_is_reported():
+    # A 503 is retried three times by the HTTP policy, so supply three of them.
+    respx.post(ROUTES_URL).mock(
+        side_effect=[httpx.Response(200, json=no_route())] + [httpx.Response(503)] * 3
+    )
+    commute, error = await one_commute(
+        sample_listing(), sample_destination(), next_weekday_departure()
+    )
+    assert commute.transit_min is None
+    assert "driving failed" in error.message
+    assert error.retryable is True
 
 
 @respx.mock
@@ -238,3 +307,59 @@ async def test_backfill_fills_a_new_destination_for_existing_listings(store: Sto
     filled = await backfill_commutes(missing, [destination], store)
     assert filled[listing.listing_id][0].transit_min == 28
     assert store.listings_missing_commutes([destination]) == []
+
+
+# ---------- the rule itself ----------
+
+
+def test_walking_is_only_ever_requested_for_nearby_places():
+    """The project's rule, enforced rather than just documented.
+
+    WALK belongs to the categories a renter walks to -- groceries, delis, the subway.
+    A saved destination is a commute: transit, or driving, never walking. This asserts
+    the only WALK request in the codebase lives in walk_matrix.
+    """
+    import ast
+    from pathlib import Path
+
+    from rentsearch import config
+
+    walking_sites: list[str] = []
+    for path in sorted((config.repo_root() / "core" / "rentsearch").rglob("*.py")):
+        tree = ast.parse(path.read_text(), filename=str(path))
+        for node in ast.walk(tree):
+            # A dict literal with "travelMode": "WALK" is a routing request.
+            if not isinstance(node, ast.Dict):
+                continue
+            for key, value in zip(node.keys, node.values, strict=False):
+                if (
+                    isinstance(key, ast.Constant) and key.value == "travelMode"
+                    and isinstance(value, ast.Constant) and value.value == "WALK"
+                ):
+                    walking_sites.append(
+                        f"{path.relative_to(config.repo_root())}:{node.lineno}"
+                    )
+
+    assert len(walking_sites) == 1, (
+        "walking should be requested in exactly one place (routes.walk_matrix); found: "
+        f"{walking_sites}"
+    )
+    assert "tools/routes.py" in walking_sites[0]
+
+
+def test_the_commute_scan_never_imports_the_walking_matrix():
+    import ast
+    from pathlib import Path
+
+    from rentsearch import config
+
+    source = (config.repo_root() / "core" / "rentsearch" / "scans" / "commute.py").read_text()
+    tree = ast.parse(source)
+    names = {
+        alias.name
+        for node in ast.walk(tree)
+        if isinstance(node, ast.ImportFrom)
+        for alias in node.names
+    }
+    assert "walk_matrix" not in names
+    assert "walk_matrix" not in source

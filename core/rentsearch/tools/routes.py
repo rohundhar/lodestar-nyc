@@ -1,14 +1,20 @@
-"""Google Routes API: walking times for nearby places, transit times for commutes.
+"""Google Routes API: walking times for nearby places, transit or driving for commutes.
 
-Walking is used only for nearby places and stations. Commutes always use
-travelMode: TRANSIT and never fall back to walking -- a 90-minute walk is not a
-commute, and showing one as if it were would be worse than showing nothing.
+Which mode is used where is a deliberate rule, not an accident:
+
+  * WALK is only ever used for the nearby-place categories and subway stations -- the
+    things a renter walks to. `walk_matrix` is the only walking call in the project.
+  * A saved destination is a commute, so it is TRANSIT first, and DRIVE when Google
+    finds no transit route (which really happens: parts of Staten Island and eastern
+    Queens). It is never walking: a 90-minute walk is not a commute, and showing one as
+    if it were would be worse than showing nothing.
 """
 
 from __future__ import annotations
 
 import logging
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -28,17 +34,26 @@ ROUTE_FIELDS = (
     "routes.legs.steps.travelMode,"
     "routes.legs.steps.staticDuration"
 )
+# Driving needs far less: there are no lines, transfers or in-trip walking.
+DRIVE_FIELDS = "routes.duration,routes.distanceMeters"
 
 LatLng = tuple[float, float]
+TravelMode = Literal["transit", "drive"]
 
 
-class TransitTrip(BaseModel):
-    """One door-to-door transit trip."""
+class Trip(BaseModel):
+    """One door-to-door trip to a saved destination."""
 
-    transit_min: int
-    walk_min: int | None = None
+    mode: TravelMode
+    transit_min: int                     # door-to-door minutes, in `mode`
+    walk_min: int | None = None          # walking inside a transit trip
     transfers: int | None = None
     lines: list[str] = []
+    distance_m: int | None = None        # driving only
+
+
+# The old name, kept so nothing that imports it breaks.
+TransitTrip = Trip
 
 
 def _api_key() -> str:
@@ -141,7 +156,8 @@ def parse_transit_route(payload: dict) -> TransitTrip | None:
 
     if total_s <= 0:
         return None
-    return TransitTrip(
+    return Trip(
+        mode="transit",
         transit_min=_minutes(total_s),
         walk_min=_minutes(walk_s) if walk_s else 0,
         # Two train legs is one transfer.
@@ -152,7 +168,7 @@ def parse_transit_route(payload: dict) -> TransitTrip | None:
 
 async def transit_route(
     origin: LatLng, destination: LatLng, depart_at: datetime
-) -> TransitTrip | None:
+) -> Trip | None:
     """One door-to-door transit trip, or None when Google finds no transit route."""
     payload = await post_json(
         ROUTES_URL,
@@ -166,3 +182,42 @@ async def transit_route(
         headers=_headers(ROUTE_FIELDS),
     )
     return parse_transit_route(payload)
+
+
+def parse_drive_route(payload: dict) -> Trip | None:
+    routes = payload.get("routes") or []
+    if not routes:
+        return None
+    seconds = _seconds(routes[0].get("duration"))
+    if seconds <= 0:
+        return None
+    distance = routes[0].get("distanceMeters")
+    return Trip(
+        mode="drive",
+        transit_min=_minutes(seconds),
+        distance_m=int(distance) if distance is not None else None,
+    )
+
+
+async def drive_route(
+    origin: LatLng, destination: LatLng, depart_at: datetime
+) -> Trip | None:
+    """The fallback for a destination with no transit route.
+
+    TRAFFIC_AWARE rather than the optimal-with-live-traffic setting: this is a
+    once-per-90-days estimate for a commute at a fixed departure time, so paying for
+    the more expensive routing preference would buy precision nobody uses.
+    """
+    payload = await post_json(
+        ROUTES_URL,
+        json={
+            "origin": {"location": _waypoint(origin)["location"]},
+            "destination": {"location": _waypoint(destination)["location"]},
+            "travelMode": "DRIVE",
+            "routingPreference": "TRAFFIC_AWARE",
+            "departureTime": depart_at.astimezone().isoformat(),
+            "computeAlternativeRoutes": False,
+        },
+        headers=_headers(DRIVE_FIELDS),
+    )
+    return parse_drive_route(payload)

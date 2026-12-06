@@ -259,17 +259,39 @@ class EnvironmentScan(BaseModel):
     errors: list[ScanError] = []
 
 
+CommuteMode = Literal["transit", "drive"]
+
+
 class CommuteTime(BaseModel):
-    """NYC transit only, never walking-only."""
+    """A door-to-door trip to a saved destination. Never a walking time.
+
+    Transit first; driving when Google finds no transit route at all, which happens in
+    parts of Staten Island and eastern Queens. `mode` says which you are looking at, so
+    a 40-minute drive is never mistaken for a 40-minute train.
+    """
 
     destination_id: int
     destination_name: str
     depart_at: datetime                  # next weekday at commute.depart_local_time
-    transit_min: int | None = None       # door to door; None = no transit route found
-    walk_min: int | None = None          # walking inside the trip (to and from stations)
+    mode: CommuteMode = "transit"
+    # Door to door, in `mode`. None = neither transit nor driving found a route.
+    # The name predates the driving fallback; it is kept because renaming a field inside
+    # EnrichedListing is a contract break and would strand every stored listing.
+    transit_min: int | None = None
+    walk_min: int | None = None          # walking inside a transit trip
     transfers: int | None = None
     lines: list[str] = []                # in order, e.g. ["1", "M60-SBS"]
+    distance_m: int | None = None        # driving only
     computed_at: datetime
+
+    @property
+    def minutes(self) -> int | None:
+        """A clearer name for the same number."""
+        return self.transit_min
+
+    @property
+    def is_driving(self) -> bool:
+        return self.mode == "drive"
 
 
 class ComparisonResult(BaseModel):

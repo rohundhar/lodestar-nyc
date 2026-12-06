@@ -10,7 +10,8 @@ alert emails each morning and, for every new listing, looks up:
   rent-stabilized units, and its open housing-code violations;
 - **the surroundings** — walking times to the nearest grocery, subway (and which lines),
   coffee, deli, park and public library;
-- **your commute** — door-to-door subway/bus time to up to three places you name;
+- **your commute** — door-to-door subway/bus time to up to three places you name,
+  falling back to a driving time where there is no transit route (and saying which);
 - **the price** — how the rent compares with the neighbourhood median for that bedroom count.
 
 It never scrapes listing sites. It only reads your own inbox.
@@ -345,14 +346,24 @@ listens on this laptop only — nobody else on your network can reach it.
 
 To open the sample data instead, use `make dashboard-demo`.
 
-Five pages:
+**The map is the first thing you see.** Every apartment is a dot, coloured by how its
+rent compares with its neighbourhood. Hover a dot for the headline facts; **click one to
+select it**, and the map fills in with everything around it — groceries, the subway,
+coffee, delis, parks, libraries and each of your destinations — with the full research
+for that apartment underneath.
+
+Each category has its own colour *and its own symbol* (🛒 grocery, 🚇 subway, ☕ coffee,
+🥪 deli, 🌳 park, 📚 library, 🎯 your destinations). The symbol is there for a reason:
+seven colours cannot be told apart reliably by someone with colour-blindness, so the
+symbol carries the meaning and the colour just helps you group at a glance.
+
+The other pages:
 
 | Page | What it's for |
 |---|---|
-| **RentSearch** | The last run at a glance: best value, anything with a red flag. |
 | **Listings** | The full table, with filters down the side, and a detail panel per listing covering the building, the surroundings, your commute and the price. |
-| **Map** | Every listing as a dot, coloured by how its rent compares with its neighbourhood. |
 | **Settings** | Your commute destinations, and the near/ok/far thresholds. |
+| **Overview** | The last run at a glance: best value, anything with a red flag. |
 | **Admin** | Run the pipeline, re-scan, check the datasets, download CSVs, read job logs. |
 
 Red, amber and green dots mean far, ok and near — the thresholds are in `config.yaml`
@@ -425,6 +436,8 @@ missing piece, which costs a few cents instead of a few dollars.
 | `REQUEST_DENIED` or `INVALID_ARGUMENT` from Google | One of the three APIs isn't enabled, or the key is restricted. Redo Step 2b, checking you enabled **Places API (New)**. |
 | `0 alerts` every time | No alert mail has arrived since the last run, or other sites' mail isn't labelled `RentSearch`. Check Step 4. |
 | Commute columns are empty | No destinations saved. See Step 5. They fill in on the *next* run after you add one. |
+| A commute shows a 🚗 | Google found no transit route at that time, so that figure is a drive. A walking time is never shown for a commute. |
+| Clicking a dot does nothing | Click the dot itself, not the space beside it. If it still does nothing, reload the page. |
 | Flood / stabilization / price comparison blank | Expected until Phase 2. See Step 6. |
 | An Admin job sits at "queued" forever | Nothing is running it. Start `make worker`, or install the background jobs (Step 9). |
 | The dashboard says "no researched listings yet" | Nothing has run yet, or the run found no new mail. Try `./rentsearch run`, or `make dashboard-demo` to look around with sample data. |

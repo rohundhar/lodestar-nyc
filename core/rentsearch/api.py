@@ -22,6 +22,8 @@ from .api_models import (
     BadgeThresholds,
     ExportName,
     FilterOptions,
+    ListingMap,
+    MapPin,
     ListingDetail,
     ListingFilters,
     ListingRow,
@@ -130,6 +132,7 @@ def _to_row(enriched: EnrichedListing) -> ListingRow:
         subway_walk_min=subway.walk_min if subway else None,
         grocery_walk_min=grocery.walk_min if grocery else None,
         commute_min={c.destination_id: c.transit_min for c in enriched.commutes},
+        commute_mode={c.destination_id: c.mode for c in enriched.commutes},
         flags=report.flags if report else [],
         verdict=report.verdict if report else None,
         first_seen=listing.first_seen,
@@ -206,6 +209,78 @@ def get_listing(listing_id: str) -> ListingDetail | None:
     if enriched is None:
         return None
     return ListingDetail(row=_to_row(enriched), enriched=enriched)
+
+
+WALK_CATEGORIES = ("grocery", "subway", "coffee", "deli", "park", "library")
+
+
+def listing_map(listing_id: str) -> ListingMap | None:
+    """The listing, everything walkable around it, and each saved destination.
+
+    One call, so the map does not have to reach through the scan models itself.
+    """
+    with _ro() as store:
+        enriched = store.get_enriched(listing_id)
+        destinations = {d.destination_id: d for d in store.destinations()}
+    if enriched is None:
+        return None
+
+    listing = enriched.listing
+    unit = f" {listing.details.unit}" if listing.details.unit else ""
+    pins = [
+        MapPin(
+            kind="listing",
+            name=listing.location.formatted_address.split(",")[0] + unit,
+            lat=listing.location.lat,
+            lng=listing.location.lng,
+            detail=f"${listing.details.rent_usd:,} · "
+            + ("studio" if listing.details.beds == 0 else f"{listing.details.beds:g} bed"),
+        )
+    ]
+
+    places = enriched.environment.places if enriched.environment else {}
+    for category in WALK_CATEGORIES:
+        for place in places.get(category) or []:
+            pins.append(
+                MapPin(
+                    kind=category,
+                    name=place.name,
+                    lat=place.lat,
+                    lng=place.lng,
+                    detail=f"{place.walk_min} min walk",
+                    walk_min=place.walk_min,
+                    lines=place.lines,
+                    why_kept=place.why_kept,
+                )
+            )
+
+    for commute in enriched.commutes:
+        destination = destinations.get(commute.destination_id)
+        if destination is None:
+            continue
+        if commute.transit_min is None:
+            detail = "no route found"
+        else:
+            how = "driving" if commute.mode == "drive" else "by transit"
+            detail = f"{commute.transit_min} min {how}"
+            if commute.lines:
+                detail += " · " + " → ".join(commute.lines)
+        pins.append(
+            MapPin(
+                kind="destination",
+                name=commute.destination_name,
+                lat=destination.lat,
+                lng=destination.lng,
+                detail=detail,
+            )
+        )
+
+    return ListingMap(
+        listing_id=listing_id,
+        center_lat=listing.location.lat,
+        center_lng=listing.location.lng,
+        pins=pins,
+    )
 
 
 def filter_options() -> FilterOptions:

@@ -1,4 +1,15 @@
-"""The map: every listing as a dot, coloured by how its rent compares with the area."""
+"""The map: the primary way to look at what the pipeline found.
+
+How it works:
+  * every apartment is a dot, coloured by how its rent compares with its neighbourhood;
+  * hovering a dot shows the headline facts;
+  * clicking one SELECTS it -- the map then draws everything within walking distance as
+    its own pin (groceries, subway, coffee, delis, parks, libraries) plus each saved
+    destination, and the full research for that apartment opens underneath.
+
+Identity of the pins is carried by a glyph, not by colour; see components.CATEGORY_GLYPH
+for why that is not a stylistic choice.
+"""
 
 from __future__ import annotations
 
@@ -8,20 +19,20 @@ from rentsearch import api
 from rentsearch.api_models import ListingFilters, ListingRow
 
 from . import components as ui
+from . import detail as detail_view
 
-# Colour by price against the neighbourhood, which is the thing a map can show that a
-# table cannot: where the cheap-for-the-area listings cluster.
-COLOURS = {
-    "below": [16, 133, 101],     # green: 10%+ under the area
-    "near": [84, 110, 140],      # slate: about the area
-    "above": [191, 78, 60],      # red: 15%+ over
-    "unknown": [140, 140, 148],  # grey: no comparison (studios, or no rent map yet)
-}
-LEGEND = {
-    "below": "10%+ below the area",
-    "near": "About the area",
-    "above": "15%+ above the area",
-    "unknown": "No comparison",
+SELECTED_KEY = "selected_listing"
+MAP_KEY = "apartment_map"
+LISTING_LAYER = "apartments"
+
+# Rent against the neighbourhood: the one thing a map can show that a table cannot --
+# where the good-value listings cluster. Three bands, which is also the most colour can
+# carry on a map (see components).
+BANDS = {
+    "below": ((0, 138, 23), "10%+ below the area"),
+    "near": ((84, 110, 140), "About the area"),
+    "above": ((236, 70, 71), "15%+ above the area"),
+    "unknown": ((140, 140, 148), "No comparison"),
 }
 FLOOD_IN_ZONE = ("both_maps", "effective_only", "preliminary_only")
 
@@ -36,16 +47,60 @@ def _band(row: ListingRow) -> str:
     return "near"
 
 
-def _points(rows: list[ListingRow]) -> list[dict]:
+# ---------- the sidebar ----------
+
+
+def _filters() -> ListingFilters:
+    options = api.filter_options()
+    destinations = api.list_destinations()
+
+    with st.sidebar:
+        st.header("Filters")
+        beds = st.multiselect(
+            "Bedrooms", options=options.beds,
+            format_func=lambda b: "Studio" if b == 0 else f"{b:g} bed",
+        )
+        rent_min, rent_max = options.rent_min or 0, options.rent_max or 10_000
+        rent = (
+            st.slider("Rent", min_value=rent_min, max_value=rent_max,
+                      value=(rent_min, rent_max), step=50, format="$%d")
+            if rent_max > rent_min else (rent_min, rent_max)
+        )
+        neighborhoods = st.multiselect("Neighborhood", options=options.neighborhoods)
+        max_subway = st.slider("Max walk to the subway (min)", 0, 40, 40)
+        max_commute = st.slider("Max commute (min)", 0, 120, 120) if destinations else 120
+        hide_flood = st.checkbox("Hide flood zones")
+        stabilized_only = st.checkbox("Rent-stabilized buildings only")
+
+    return ListingFilters(
+        beds=beds or None,
+        rent_min=rent[0] if rent[0] != rent_min else None,
+        rent_max=rent[1] if rent[1] != rent_max else None,
+        max_subway_min=max_subway if max_subway < 40 else None,
+        max_commute_min=max_commute if max_commute < 120 else None,
+        hide_flood_zone=hide_flood,
+        stabilized_only=stabilized_only,
+        neighborhoods=neighborhoods or None,
+        limit=1000,
+    )
+
+
+# ---------- the layers ----------
+
+
+def _apartment_points(rows: list[ListingRow], selected: str | None) -> list[dict]:
     points = []
     for row in rows:
-        band = _band(row)
+        is_selected = row.listing_id == selected
+        colour, _label = BANDS[_band(row)]
         points.append({
+            "listing_id": row.listing_id,
             "lat": row.lat,
             "lng": row.lng,
-            "colour": COLOURS[band],
-            # Scale the dot with the rent so the map reads at a glance.
-            "radius": 40 + min(row.rent_usd, 8000) / 110,
+            # Dim the others once one is chosen, so the selection is obvious.
+            "colour": [*colour, 235 if is_selected or selected is None else 70],
+            "radius": 150 if is_selected else 60,
+            "line_colour": [255, 255, 255, 255] if is_selected else [255, 255, 255, 120],
             "address": row.address.split(",")[0] + (f" #{row.unit}" if row.unit else ""),
             "rent": f"${row.rent_usd:,}",
             "beds": "Studio" if row.beds == 0 else f"{row.beds:g} bed",
@@ -56,76 +111,215 @@ def _points(rows: list[ListingRow]) -> list[dict]:
                 f"{row.nearest_subway} · {row.subway_walk_min} min"
                 if row.nearest_subway and row.subway_walk_min is not None else "—"
             ),
+            "verdict": row.verdict or "",
         })
     return points
 
 
+def _pin_points(listing_map) -> list[dict]:
+    points = []
+    for pin in listing_map.pins:
+        if pin.kind == "listing":
+            continue
+        colour = ui.CATEGORY_RGB.get(pin.kind, (128, 128, 128))
+        points.append({
+            "lat": pin.lat,
+            "lng": pin.lng,
+            "colour": [*colour, 230],
+            "glyph": ui.CATEGORY_GLYPH.get(pin.kind, "•"),
+            "name": pin.name,
+            "kind": ui.CATEGORY_LABEL.get(pin.kind, pin.kind),
+            "detail": pin.detail,
+            "lines": "/".join(pin.lines) if pin.lines else "",
+            # A destination is a place in its own right, not a corner shop.
+            "radius": 110 if pin.kind == "destination" else 55,
+        })
+    return points
+
+
+def _deck(
+    apartments: list[dict], pins: list[dict], centre: tuple[float, float], zoom: float
+) -> pydeck.Deck:
+    layers = [
+        pydeck.Layer(
+            "ScatterplotLayer",
+            id=LISTING_LAYER,
+            data=apartments,
+            get_position=["lng", "lat"],
+            get_fill_color="colour",
+            get_radius="radius",
+            radius_min_pixels=6,
+            radius_max_pixels=26,
+            pickable=True,
+            auto_highlight=True,
+            stroked=True,
+            get_line_color="line_colour",
+            line_width_min_pixels=1,
+        )
+    ]
+
+    if pins:
+        layers.append(
+            pydeck.Layer(
+                "ScatterplotLayer",
+                id="place_pins",
+                data=pins,
+                get_position=["lng", "lat"],
+                get_fill_color="colour",
+                get_radius="radius",
+                radius_min_pixels=11,
+                radius_max_pixels=22,
+                pickable=True,
+                stroked=True,
+                get_line_color=[255, 255, 255, 230],
+                line_width_min_pixels=2,
+            )
+        )
+        # The glyph is the identity channel, so it goes on top of its own dot.
+        layers.append(
+            pydeck.Layer(
+                "TextLayer",
+                id="place_glyphs",
+                data=pins,
+                get_position=["lng", "lat"],
+                get_text="glyph",
+                get_size=15,
+                get_color=[255, 255, 255, 255],
+                get_alignment_baseline="'center'",
+                pickable=False,
+            )
+        )
+
+    return pydeck.Deck(
+        layers=layers,
+        initial_view_state=pydeck.ViewState(
+            latitude=centre[0], longitude=centre[1], zoom=zoom, pitch=0
+        ),
+        map_style=None,  # follows the Streamlit theme, so it works light and dark
+        tooltip={
+            "html": (
+                "<b>{address}{name}</b><br/>"
+                "<span>{rent}{detail}</span>"
+                "<div>{beds}{kind}</div>"
+                "<div>{neighborhood}</div>"
+                "<div>{vs_area} vs. area</div>"
+                "<div>Flood: {flood}</div>"
+                "<div>Subway: {subway}</div>"
+            ),
+            "style": {
+                "backgroundColor": "#1f2430", "color": "white",
+                "fontSize": "12px", "padding": "8px", "borderRadius": "6px",
+                "maxWidth": "260px",
+            },
+        },
+    )
+
+
+# ---------- the page ----------
+
+
+def _selected_from(event) -> str | None:
+    """The listing a click picked, if any."""
+    try:
+        objects = (event.selection or {}).get("objects", {})
+    except AttributeError:
+        return None
+    picked = objects.get(LISTING_LAYER) or []
+    if not picked:
+        return None
+    return picked[0].get("listing_id")
+
+
 def render() -> None:
-    ui.page("Map", icon="🗺️")
+    ui.page("RentSearch", icon="🗺️")
     ui.run_banner()
     if ui.empty_state():
         return
 
-    with st.sidebar:
-        st.header("Map")
-        hide_flood = st.checkbox("Hide flood zones")
-        in_zone_only = st.checkbox("Only flood zones", help="To see what you'd be ruling out.")
+    filters = _filters()
+    rows = api.list_listings(filters)
 
-    rows = api.list_listings(ListingFilters(hide_flood_zone=hide_flood))
-    if in_zone_only:
-        rows = [row for row in rows if row.flood_status in FLOOD_IN_ZONE]
+    selected = st.session_state.get(SELECTED_KEY)
+    if selected and selected not in {row.listing_id for row in rows}:
+        # The filters no longer include what was selected.
+        selected = None
+        st.session_state[SELECTED_KEY] = None
+
+    headline = st.columns(4)
+    headline[0].metric("Listings", len(rows))
+    headline[1].metric(
+        "Below the area", sum(1 for r in rows if r.diff_pct is not None and r.diff_pct <= -10)
+    )
+    headline[2].metric(
+        "With a red flag", sum(1 for r in rows if any(f.kind == "bad" for f in r.flags))
+    )
+    headline[3].metric("Destinations", len(api.list_destinations()))
 
     if not rows:
-        st.info("No listings to map with these options.")
+        st.info("No listings match these filters. Widen them in the sidebar.")
         return
 
-    points = _points(rows)
-    layer = pydeck.Layer(
-        "ScatterplotLayer",
-        data=points,
-        get_position=["lng", "lat"],
-        get_fill_color="colour",
-        get_radius="radius",
-        radius_min_pixels=5,
-        radius_max_pixels=28,
-        pickable=True,
-        opacity=0.82,
-        stroked=True,
-        get_line_color=[255, 255, 255],
-        line_width_min_pixels=1,
-    )
-    view = pydeck.ViewState(
-        latitude=sum(p["lat"] for p in points) / len(points),
-        longitude=sum(p["lng"] for p in points) / len(points),
-        zoom=11 if len(points) > 1 else 14,
-        pitch=0,
-    )
-    st.pydeck_chart(
-        pydeck.Deck(
-            layers=[layer],
-            initial_view_state=view,
-            map_style=None,  # follows the Streamlit theme, so it works in light and dark
-            tooltip={
-                "html": (
-                    "<b>{address}</b><br/>{rent} · {beds}<br/>"
-                    "{neighborhood} · {vs_area} vs. area<br/>"
-                    "Flood: {flood}<br/>Subway: {subway}"
-                ),
-                "style": {"backgroundColor": "#1f2430", "color": "white",
-                          "fontSize": "12px", "padding": "8px"},
-            },
-        ),
+    listing_map = api.listing_map(selected) if selected else None
+    pins = _pin_points(listing_map) if listing_map else []
+
+    if listing_map:
+        centre = (listing_map.center_lat, listing_map.center_lng)
+        zoom = 14.2
+    else:
+        centre = (
+            sum(r.lat for r in rows) / len(rows),
+            sum(r.lng for r in rows) / len(rows),
+        )
+        zoom = 11.0 if len(rows) > 1 else 14.0
+
+    event = st.pydeck_chart(
+        _deck(_apartment_points(rows, selected), pins, centre, zoom),
         width="stretch",
+        height=560,
+        key=MAP_KEY,
+        on_select="rerun",
+        selection_mode="single-object",
     )
 
-    bands = [_band(row) for row in rows]
-    columns = st.columns(len(LEGEND))
-    for column, (band, label) in zip(columns, LEGEND.items(), strict=True):
-        red, green, blue = COLOURS[band]
-        column.markdown(
-            f"<span style='display:inline-block;width:11px;height:11px;border-radius:50%;"
-            f"background:rgb({red},{green},{blue});margin-right:6px'></span>"
-            f"{label} ({bands.count(band)})",
-            unsafe_allow_html=True,
+    clicked = _selected_from(event)
+    if clicked and clicked != selected:
+        st.session_state[SELECTED_KEY] = clicked
+        st.rerun()
+
+    if listing_map:
+        counts: dict[str, int] = {}
+        for pin in listing_map.pins:
+            if pin.kind != "listing":
+                counts[pin.kind] = counts.get(pin.kind, 0) + 1
+        st.caption("Around the selected apartment:")
+        ui.category_legend(ui.PIN_ORDER, counts)
+        if st.button("Clear selection"):
+            st.session_state[SELECTED_KEY] = None
+            st.rerun()
+    else:
+        st.caption("**Click an apartment** to see what is around it. Colour is its rent "
+                   "against the neighbourhood median:")
+        columns = st.columns(len(BANDS))
+        bands = [_band(row) for row in rows]
+        for column, (band, (colour, label)) in zip(columns, BANDS.items(), strict=True):
+            red, green, blue = colour
+            column.markdown(
+                f"<span style='display:inline-block;width:11px;height:11px;"
+                f"border-radius:50%;background:rgb({red},{green},{blue});"
+                f"margin-right:6px;vertical-align:middle'></span>"
+                f"{label} ({bands.count(band)})",
+                unsafe_allow_html=True,
+            )
+
+    st.divider()
+    if selected:
+        found = api.get_listing(selected)
+        if found is None:
+            st.warning("That listing is no longer in the database.")
+        else:
+            detail_view.render(found)
+    else:
+        st.info(
+            "Nothing selected. Click a dot on the map, or use the **Listings** page for "
+            "the full table."
         )
-    st.caption("Dot size follows the rent. Hover a dot for the details.")
