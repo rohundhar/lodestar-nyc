@@ -51,7 +51,7 @@ from .report.flags import compute_flags
 from .report.summarize import summarize
 from .scans import building as building_scan_module
 from .scans import environment as environment_scan_module
-from .scans.building import building_scan
+from .scans.building import _flood_part, _rent_stab_part, building_scan
 from .scans.commute import backfill_commutes, commutes
 from .scans.comparison import compare
 from .scans.environment import environment_scan, subway_places
@@ -348,6 +348,69 @@ async def backfill_subway(
     destinations = store.destinations()
     refreshed = await refresh_reports(affected, destinations, store, on_progress=on_progress)
     return len(filled), refreshed
+
+
+async def backfill_building_data(
+    store: Store, static_dir: Path | None = None, on_progress: ProgressHook | None = None
+) -> tuple[int, int]:
+    """Recompute the parts of the building scan that come from local datasets.
+
+    Flood zones and rent stabilization are read from files in data/static/, not fetched
+    from an API, so recomputing them costs nothing but CPU. When one of those datasets
+    is built for the first time, this is how the listings already in the database get
+    it -- a full re-scan would re-query HPD and re-run the environment agent for data
+    that has not changed.
+
+    Returns (buildings updated, reports refreshed).
+    """
+    report = on_progress or _noop
+    keys = store.building_keys_with_scans()
+    if not keys:
+        return 0, 0
+
+    report(Progress(phase="Filling in building data", done=0, total=len(keys)))
+    updated: list[str] = []
+
+    for index, key in enumerate(keys, start=1):
+        listings = store.listings_in_building(key)
+        scan = store.get_building_scan(key)
+        if not listings or scan is None:
+            report(Progress("Filling in building data", index, len(keys)))
+            continue
+
+        listing = listings[0]
+        changed = False
+        errors = list(scan.errors)
+
+        flood_result, flood_errors = _flood_part(listing, static_dir)
+        if flood_result is not None:
+            scan.flood = flood_result
+            errors = [e for e in errors if not e.part.startswith("flood")]
+            errors.extend(flood_errors)
+            changed = True
+
+        stab_result, stab_errors = _rent_stab_part(listing, static_dir)
+        if stab_result is not None:
+            scan.rent_stab = stab_result
+            errors = [e for e in errors if e.part != "rent_stab"]
+            errors.extend(stab_errors)
+            changed = True
+
+        if changed:
+            scan.errors = errors
+            store.save_building_scan(scan)
+            updated.append(key)
+        report(Progress("Filling in building data", index, len(keys)))
+
+    # FLOOD_ZONE, NEAR_FLOOD and RENT_STAB_BUILDING are frozen into the enriched blob,
+    # so the listings in those buildings need their flags and verdicts rebuilt.
+    affected = [
+        listing.listing_id for key in updated for listing in store.listings_in_building(key)
+    ]
+    refreshed = await refresh_reports(
+        affected, store.destinations(), store, on_progress=on_progress
+    )
+    return len(updated), refreshed
 
 
 # ---------- the run ----------
