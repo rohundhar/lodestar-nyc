@@ -115,7 +115,7 @@ def test_run_goes_through_the_job_queue_by_default(root: Path, monkeypatch, caps
     manual runs take the same path and can never overlap"."""
     called: list[str] = []
 
-    def fake_wait() -> int:
+    def fake_wait(*_args, **_kwargs) -> int:
         called.append("queued")
         return 0
 

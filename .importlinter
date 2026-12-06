@@ -35,6 +35,7 @@ forbidden_modules =
     rentsearch.llm
     rentsearch.models
     rentsearch.orchestrator
+    rentsearch.progress
     rentsearch.report
     rentsearch.scans
     rentsearch.setup

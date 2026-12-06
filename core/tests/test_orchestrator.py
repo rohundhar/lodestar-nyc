@@ -18,7 +18,7 @@ import respx
 from rentsearch import llm
 from rentsearch.geo.geocode import GEOSEARCH_URL, GOOGLE_GEOCODE_URL
 from rentsearch.ingest.parse_alert import AlertDraft, ListingDraft
-from rentsearch.models import NYC_TZ, ReportDraft
+from rentsearch.models import NYC_TZ, NearbyPlace, ReportDraft
 from rentsearch.orchestrator import run
 from rentsearch.scans.comparison import NeighborhoodMatch
 from rentsearch.scans.environment import AgentPlace, AgentPlaces
@@ -224,8 +224,10 @@ def mock_llm(fake: llm.FakeLLM) -> None:
         "environment_agent",
         "default",
         AgentPlaces(
+            # PLACE_RESULTS returns these in this order, and the tools number
+            # candidates 1..n as they are returned, so ref == position.
             places=[
-                AgentPlace(category=category, place_id=f"p-{i}", name="x", why_kept="y")
+                AgentPlace(category=category, ref=i + 1, name="x", why_kept="y")
                 for i, category in enumerate(["grocery", "deli", "coffee", "park", "library"])
             ]
         ),
@@ -494,3 +496,317 @@ async def test_the_listing_cap_defers_the_rest(
 
     assert summary.counts["scanned"] == 2
     assert any("deferred to the next run" in e for e in summary.errors)
+
+
+# ---------- the state the project is really in: no datasets built ----------
+
+
+@pytest.fixture
+def bare_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A workspace with NO static datasets, exactly as a real install is before phase 2."""
+    from rentsearch import config
+
+    root = tmp_path / "bare"
+    (root / "data" / "static").mkdir(parents=True)
+    (root / "config.yaml").write_text((config.repo_root() / "config.yaml").read_text())
+    monkeypatch.setenv("RENTSEARCH_ROOT", str(root))
+    monkeypatch.setenv("RENTSEARCH_DB", str(root / "data" / "rentsearch.db"))
+    config.paths.cache_clear()
+    config.load_config.cache_clear()
+    yield root
+    config.paths.cache_clear()
+    config.load_config.cache_clear()
+
+
+@respx.mock
+async def test_a_run_with_no_datasets_still_saves_every_listing(
+    store: Store, mailbox: FakeIMAP, fake_llm: llm.FakeLLM, bare_root: Path
+):
+    """Regression for the real run that lost 70 of 74 listings.
+
+    With the flood maps absent the flood distance is None, and a round(None) in the
+    summarizer escaped and killed the whole enrich step. Every listing was scanned,
+    paid for, and then thrown away. This test runs the pipeline the way a real install
+    runs today -- with nothing in data/static -- and insists the listings survive.
+    """
+    mock_llm(fake_llm)
+    mock_http()
+    summary = await run(store=store, connect=lambda: mailbox)
+
+    assert summary.counts["listings"] == 4
+    assert summary.counts["scanned"] == 4
+    assert len(store.all_enriched()) == 4, "the scans must be saved, not discarded"
+    assert not any("enrich failed" in e for e in summary.errors)
+
+    for enriched in store.all_enriched():
+        assert enriched.report is not None, "a report, even with no datasets"
+        # The real verdict, not the flag-derived fallback: a silent downgrade to the
+        # fallback is how the round(None) bug would hide if only truthiness were checked.
+        assert enriched.report.verdict == "A fine place.", (
+            "the model's verdict was replaced by the fallback, so something inside "
+            "summarize() failed"
+        )
+        assert enriched.building.flood.status == "neither"
+        assert enriched.building.flood.distance_to_nearest_m is None
+        # And it round-trips, which the inf bug also broke.
+        assert store.get_enriched(enriched.listing.listing_id) == enriched
+
+
+@respx.mock
+async def test_the_missing_datasets_are_reported_but_do_not_fail_the_run(
+    store: Store, mailbox: FakeIMAP, fake_llm: llm.FakeLLM, bare_root: Path
+):
+    mock_llm(fake_llm)
+    mock_http()
+    summary = await run(store=store, connect=lambda: mailbox)
+
+    assert summary.status == "partial", "incomplete, but it finished"
+    assert summary.counts["scan_errors"] > 0
+
+    # Reported once per cause with a count, not once per listing.
+    causes = [e for e in summary.errors if e.startswith(("flood:", "rent_stab", "places:"))]
+    assert any(e.startswith("flood:2007") for e in causes)
+    assert any("4 listing(s)" in e for e in causes), causes
+    assert len(causes) <= 6, f"one line per cause, got {len(causes)}: {causes}"
+
+
+@respx.mock
+async def test_a_summary_failure_does_not_cost_the_scans(
+    store: Store, mailbox: FakeIMAP, fake_llm: llm.FakeLLM, static_root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Defence in depth: even if report-building breaks outright, the listing is kept."""
+    mock_llm(fake_llm)
+    mock_http()
+
+    async def explode(*_args, **_kwargs):
+        raise RuntimeError("the summarizer is broken")
+
+    monkeypatch.setattr("rentsearch.orchestrator.summarize", explode)
+    summary = await run(store=store, connect=lambda: mailbox)
+
+    assert len(store.all_enriched()) == 4, "scans kept despite no report"
+    assert summary.counts["scanned"] == 4
+    for enriched in store.all_enriched():
+        assert enriched.building is not None
+        assert any(e.part == "report" for e in enriched.building.errors)
+
+
+# ---------- the backlog: nothing paid for is left stranded ----------
+
+
+@respx.mock
+async def test_listings_deferred_by_the_cap_are_picked_up_next_run(
+    store: Store, mailbox: FakeIMAP, pipeline, monkeypatch: pytest.MonkeyPatch
+):
+    """# SPEC: "max_listings_per_run caps the scans in one run; extra listings wait for
+    the next run". They only wait if the next run can still see them -- `merged` holds
+    just this run's alerts, and those alerts are never re-parsed."""
+    from rentsearch import config
+
+    mock_http()
+    cfg = config.load_config()
+    monkeypatch.setattr(cfg.scan, "max_listings_per_run", 2)
+
+    first = await run(store=store, connect=lambda: mailbox)
+    assert first.counts["scanned"] == 2
+    assert len(store.all_enriched()) == 2
+
+    # The same mailbox: no new alerts at all, so only the backlog can drive this.
+    second = await run(store=store, connect=lambda: mailbox)
+    assert second.counts["alerts"] == 0
+    assert second.counts["backlog"] == 2
+    assert second.counts["scanned"] == 2
+    assert len(store.all_enriched()) == 4, "the whole batch eventually gets researched"
+
+
+@respx.mock
+async def test_a_listing_whose_enrichment_failed_is_retried(
+    store: Store, mailbox: FakeIMAP, fake_llm: llm.FakeLLM, static_root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """The real failure: 74 listings were stored, every enrichment died, and nothing
+    would ever have gone back for them."""
+    mock_llm(fake_llm)
+    mock_http()
+
+    async def explode(*_args, **_kwargs):
+        raise RuntimeError("summarizer down")
+
+    monkeypatch.setattr("rentsearch.orchestrator.summarize", explode)
+    monkeypatch.setattr(
+        "rentsearch.orchestrator.enrich_listing",
+        _raise_enrich,
+    )
+    first = await run(store=store, connect=lambda: mailbox)
+    assert first.counts["listings"] == 4
+    assert len(store.all_enriched()) == 0, "all four were lost"
+
+    # Put the real enrichment back; the next run must go and get them.
+    monkeypatch.undo()
+    mock_llm(fake_llm)
+    second = await run(store=store, connect=lambda: mailbox)
+
+    assert second.counts["alerts"] == 0, "no new mail"
+    assert second.counts["backlog"] == 4
+    assert len(store.all_enriched()) == 4, "the stranded listings were recovered"
+
+
+async def _raise_enrich(*_args, **_kwargs):
+    raise RuntimeError("enrich failed")
+
+
+@respx.mock
+async def test_an_already_enriched_listing_is_not_re_scanned(
+    store: Store, mailbox: FakeIMAP, pipeline
+):
+    """The backlog sweep must not turn every run into a full re-scan."""
+    mock_http()
+    await run(store=store, connect=lambda: mailbox)
+    second = await run(store=store, connect=lambda: mailbox)
+
+    assert second.counts.get("backlog", 0) == 0
+    assert second.counts["scanned"] == 0
+
+
+# ---------- filling in a dataset that arrives later ----------
+
+
+@respx.mock
+async def test_refresh_rebuilds_every_part_from_the_live_tables(
+    store: Store, mailbox: FakeIMAP, pipeline
+):
+    """Regression: refresh_reports only re-read the commutes, so filling in a dataset
+    updated the cache and changed nothing a person could see. The building and
+    environment scans are equally authoritative; `enriched` holds frozen copies."""
+    from rentsearch.orchestrator import refresh_reports
+
+    mock_http()
+    await run(store=store, connect=lambda: mailbox)
+    enriched = store.all_enriched()[0]
+    key = enriched.listing.building_key
+
+    # Change the cached environment scan behind the enriched blob's back.
+    scan = store.get_environment_scan(key)
+    scan.places = dict(scan.places) | {
+        "subway": [
+            NearbyPlace(category="subway", name="Later St", lat=40.79, lng=-73.97,
+                        walk_min=6, walk_m=480, lines=["1", "2"])
+        ]
+    }
+    store.save_environment_scan(scan)
+    # The enriched blob still holds the frozen copy, which is the bug's whole shape.
+    frozen = store.get_enriched(enriched.listing.listing_id)
+    assert [p.name for p in frozen.environment.places.get("subway", [])] != ["Later St"]
+
+    await refresh_reports(
+        [e.listing.listing_id for e in store.all_enriched()], store.destinations(), store
+    )
+
+    updated = store.get_enriched(enriched.listing.listing_id)
+    assert updated.environment.places["subway"][0].name == "Later St"
+
+
+def _install_station_list(static: Path) -> Path:
+    """Put the station list into a workspace that did not have one."""
+    from rentsearch.tools import subway
+
+    source = Path(__file__).parent / "fixtures" / "static" / "subway_stations.csv"
+    (static / "subway_stations.csv").write_text(source.read_text())
+    subway._load.cache_clear()
+    return static
+
+
+@respx.mock
+async def test_backfill_subway_fills_only_what_is_missing(
+    store: Store, mailbox: FakeIMAP, fake_llm: llm.FakeLLM, bare_root: Path
+):
+    """The real sequence: listings researched before the dataset existed, then it lands."""
+    from rentsearch.orchestrator import backfill_subway
+
+    mock_llm(fake_llm)
+    mock_http()
+    await run(store=store, connect=lambda: mailbox)
+    assert all(not e.environment.places.get("subway") for e in store.all_enriched())
+
+    static = _install_station_list(bare_root / "data" / "static")
+    filled, refreshed = await backfill_subway(store, static_dir=static)
+
+    assert filled == 3, "one per building, not one per listing"
+    assert refreshed == 4, "every listing in those buildings"
+    for e in store.all_enriched():
+        assert e.environment.places.get("subway"), e.listing.listing_id
+        assert e.environment.places["subway"][0].walk_min > 0
+
+
+@respx.mock
+async def test_backfill_subway_leaves_the_agents_places_alone(
+    store: Store, mailbox: FakeIMAP, fake_llm: llm.FakeLLM, bare_root: Path
+):
+    """This is why it exists: a re-scan would pay the agent again for the same answers."""
+    from rentsearch.orchestrator import backfill_subway
+
+    mock_llm(fake_llm)
+    mock_http()
+    await run(store=store, connect=lambda: mailbox)
+    before = {
+        e.listing.listing_id: [p.name for p in e.environment.places.get("grocery", [])]
+        for e in store.all_enriched()
+    }
+
+    await backfill_subway(store, static_dir=_install_station_list(bare_root / "data" / "static"))
+
+    after = {
+        e.listing.listing_id: [p.name for p in e.environment.places.get("grocery", [])]
+        for e in store.all_enriched()
+    }
+    assert after == before, "the agent's choices must survive untouched"
+
+
+@respx.mock
+async def test_backfill_subway_clears_the_no_station_list_error(
+    store: Store, mailbox: FakeIMAP, fake_llm: llm.FakeLLM, bare_root: Path
+):
+    """With no station list, the scan records places:subway. Once it exists, that
+    error is no longer true and must not keep showing on the dashboard."""
+    from rentsearch.orchestrator import backfill_subway
+
+    mock_llm(fake_llm)
+    mock_http()
+    await run(store=store, connect=lambda: mailbox)
+    assert any(
+        e.part == "places:subway"
+        for enriched in store.all_enriched()
+        for e in enriched.environment.errors
+    )
+
+    # Now the dataset arrives.
+    static = bare_root / "data" / "static"
+    source = Path(__file__).parent / "fixtures" / "static" / "subway_stations.csv"
+    (static / "subway_stations.csv").write_text(source.read_text())
+    from rentsearch.tools import subway
+
+    subway._load.cache_clear()
+
+    await backfill_subway(store, static_dir=static)
+    assert not any(
+        e.part == "places:subway"
+        for enriched in store.all_enriched()
+        for e in enriched.environment.errors
+    )
+
+
+@respx.mock
+async def test_backfill_subway_is_a_no_op_when_everything_has_it(
+    store: Store, mailbox: FakeIMAP, fake_llm: llm.FakeLLM, bare_root: Path
+):
+    from rentsearch.orchestrator import backfill_subway
+
+    mock_llm(fake_llm)
+    mock_http()
+    await run(store=store, connect=lambda: mailbox)
+    static = _install_station_list(bare_root / "data" / "static")
+    await backfill_subway(store, static_dir=static)
+
+    filled, refreshed = await backfill_subway(store, static_dir=static)
+    assert (filled, refreshed) == (0, 0), "a second pass has nothing left to do"

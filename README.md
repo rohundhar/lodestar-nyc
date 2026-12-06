@@ -31,10 +31,11 @@ This is a work in progress. Here's what you can actually do today.
 | Housing-code violations, nearby places, commute times | **Works** |
 | A web dashboard: table, filters, map, detail per listing | **Works** |
 | Running itself automatically every morning at 7am | **Works** |
-| Flood zones, rent stabilization, rent-vs-neighbourhood | **Not yet** — needs the public datasets downloaded (Phase 2) |
+| Nearest subway, and the lines it serves | **Works** |
+| Flood zones, rent stabilization, rent-vs-neighbourhood | **Not yet** — needs three more public datasets (Phase 2) |
 
-So everything works except the three checks that need public datasets downloaded; those
-columns stay blank until Phase 2. `./rentsearch doctor` (Step 6) tells you exactly that.
+So everything works except the three checks that still need a public dataset
+downloaded; those columns stay blank until Phase 2. `./rentsearch doctor` (Step 6) tells you exactly that.
 
 **Want to look around first, with no accounts and no API keys?** Install (Step 1), then:
 
@@ -297,7 +298,17 @@ It reads any alerts that arrived since the last run (the first time, it looks ba
 days), researches each new listing, and saves the results. Expect it to take a minute or
 two, longer the first time.
 
-You'll get a summary like:
+While it works it shows which phase it's in and how far through:
+
+```
+Researching listings  ████████████░░░░░░░░░░░░ 31/60  · flood, violations, places, commute  · 2m14s
+```
+
+The work runs several listings at a time, so the count jumps around rather than ticking
+up evenly. Add `--plain` for one line per phase instead of a live bar — which is what
+the 7:00 scheduled run writes to its log.
+
+At the end you'll get a summary like:
 
 ```
 run a1b2c3d4e5f6: partial
@@ -309,7 +320,10 @@ run a1b2c3d4e5f6: partial
 ```
 
 `listings` is lower than `parsed_listings` when the same apartment was advertised on more
-than one site — that's the de-duplication working.
+than one site — that's the de-duplication working. `backlog` counts listings picked up
+from an earlier run: either deferred because the run hit `max_listings_per_run`, or left
+unfinished because something failed. Nothing you've already paid to research is dropped;
+the next run goes back for it.
 
 `partial` means it finished but something was incomplete; the missing datasets from
 Step 6 will cause that until Phase 2 lands. `ok` means everything succeeded, and
@@ -382,9 +396,21 @@ jobs, run `make worker` in a spare terminal while you use the dashboard.
 
 ## What's left
 
-| | What it unlocks |
-|---|---|
-| **Phase 2** | Downloads the public datasets, so flood zones, rent stabilization and the rent comparison start working. The `setup_*` buttons on the Admin page are placeholders until then. |
+Three datasets are still to come. Each one has a **Build …** button on the Admin page;
+the three below are still placeholders and say so when you run them.
+
+| Dataset | Unlocks | Status |
+|---|---|---|
+| MTA subway stations | Nearest station, its lines, the walk to it | **Done** |
+| FEMA flood maps (2007 + 2015) | Flood-zone status and distance | Placeholder |
+| Rent-stabilized building lists | "Building has registered rent-stabilized units" | Placeholder |
+| West Egg rent heatmap | Rent vs. the neighbourhood median | Placeholder |
+
+**After building a dataset, run "Fill in subway data"** (or its equivalent) to add it to
+listings you already have. Building the dataset only puts the file on disk; the listings
+were researched before it existed, and re-researching them from scratch would pay the
+Claude agent again for answers it already got right. The fill-in jobs add just the
+missing piece, which costs a few cents instead of a few dollars.
 
 ---
 
@@ -425,12 +451,14 @@ Run all of these from the project folder.
 | `make check` | Run the test suite and the layer check. Needs no keys or network. |
 | `./rentsearch doctor` | Check every credential, the database and the datasets. |
 | `./rentsearch doctor --offline` | The same, skipping anything that needs the network. |
-| `./rentsearch run` | One pipeline run, through the job queue. |
+| `./rentsearch run` | One pipeline run, through the job queue. Shows a progress bar. |
+| `./rentsearch run --plain` | The same, one line per phase instead of a bar. |
 | `./rentsearch run --direct` | One run, skipping the queue. For debugging only — it can overlap the 7:00 run. |
 | `./rentsearch rescan <listing-id>` | Research one listing again, ignoring every cache. |
 | `./rentsearch destination list` | Show your commute destinations. |
 | `./rentsearch destination add "Name" "Address"` | Add or update one. |
 | `./rentsearch destination remove <id>` | Remove one. |
+| `./rentsearch rescan <listing-id>` (Admin: Fill in subway data) | After a dataset is built, add it to existing listings without re-paying for the rest. |
 | `./rentsearch demo-db` | Rebuild the sample database. |
 | `./rentsearch worker --fake` | Complete queued jobs instantly without doing the work. For working on the interface. |
 | `./launchd/install.sh` | Make it run every morning. Also `status` and `uninstall`. |

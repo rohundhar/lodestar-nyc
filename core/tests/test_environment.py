@@ -20,12 +20,13 @@ from rentsearch.scans.environment import (
     SYSTEM,
     AgentPlace,
     AgentPlaces,
+    Registry,
     environment_scan,
     is_cacheable,
     subway_places,
 )
 from rentsearch.tools import http
-from rentsearch.tools.places import NEARBY_URL, TEXT_URL
+from rentsearch.tools.places import NEARBY_URL, TEXT_URL, Candidate
 from rentsearch.tools.routes import MATRIX_URL
 from tests.conftest import sample_listing
 
@@ -96,10 +97,21 @@ def mock_places(first_search_empty: bool = False):
     )
 
 
+def ref_of(place_id: str) -> int:
+    """The ref a tool would have handed out for this candidate.
+
+    The tools number candidates 1..n in the order they are returned, so the fixture's
+    position is its ref. An unknown id becomes an out-of-range ref, which is how an
+    invented reference is simulated.
+    """
+    ids = [candidate["id"] for candidate in CANDIDATES]
+    return ids.index(place_id) + 1 if place_id in ids else 999
+
+
 def agent_answer(*choices: tuple[str, str, str]) -> AgentPlaces:
     return AgentPlaces(
         places=[
-            AgentPlace(category=c, place_id=pid, name=name, why_kept="because")
+            AgentPlace(category=c, ref=ref_of(pid), name=name, why_kept="because")
             for c, pid, name in choices
         ]
     )
@@ -181,8 +193,13 @@ async def test_the_agents_choices_become_places_with_tool_supplied_numbers(
 
 
 @respx.mock
-async def test_an_invented_place_id_is_rejected(fake_llm: llm.FakeLLM):
-    """# SPEC: this guard moved here from the forced `submit` tool."""
+async def test_an_invented_reference_is_rejected(fake_llm: llm.FakeLLM):
+    """# SPEC: this guard moved here from the forced `submit` tool.
+
+    A real run showed why refs beat place_ids: the model returned ids with the prefix
+    doubled, ids with the place name spliced in, and well-formed ids no tool had
+    returned. An integer ref is either in range or it is not.
+    """
     mock_places()
     script_one_search(fake_llm)
     fake_llm.put(
@@ -334,7 +351,8 @@ async def test_the_scan_never_raises_even_with_everything_broken(
         "New York Public Library",                  # what a library is
         "NOT a university",                         # what it is not
         "Never reject a place for being far away",  # the no-cutoff rule
-        "Only return a place_id that a tool returned",
+        "Identify each place by the `ref` number",
+        "Never invent a ref",
     ],
 )
 def test_the_system_prompt_states_each_rule(phrase: str):
@@ -359,3 +377,85 @@ async def test_the_real_agent_excludes_chains_and_university_libraries():
 
     library_names = " ".join(p.name.lower() for p in scan.places["library"])
     assert "columbia" not in library_names, "a university library is not a public branch"
+
+
+# ---------- the reference mechanism ----------
+
+
+def candidate(place_id: str, name: str = "Somewhere", walk: int | None = 5) -> Candidate:
+    return Candidate(
+        place_id=place_id, name=name, primary_type="store", types=["store"],
+        lat=40.79, lng=-73.97, walk_min=walk, walk_m=(walk or 0) * 80,
+    )
+
+
+def test_refs_are_short_and_sequential():
+    """The whole point: a model can copy "3" reliably; it cannot copy a 27-character id."""
+    registry = Registry()
+    assert registry.add(candidate("ChIJq0LxzGlcwokRuvYEvDudAq0")) == 1
+    assert registry.add(candidate("ChIJCyuFM_9awokRf1s5r1PZ_KY")) == 2
+    assert len(registry) == 2
+
+
+def test_the_same_place_keeps_one_ref_across_searches():
+    """Two searches often overlap; the model must not see the same shop twice."""
+    registry = Registry()
+    first = registry.add(candidate("p-1"))
+    again = registry.add(candidate("p-1"))
+    assert first == again
+    assert len(registry) == 1
+
+
+def test_a_later_search_can_supply_a_missing_walking_time():
+    registry = Registry()
+    ref = registry.add(candidate("p-1", walk=None))
+    assert registry.get(ref).walk_min is None
+    registry.add(candidate("p-1", walk=7))
+    assert registry.get(ref).walk_min == 7
+
+
+@pytest.mark.parametrize("ref", [0, -1, 999, 42])
+def test_an_out_of_range_ref_resolves_to_nothing(ref: int):
+    registry = Registry()
+    registry.add(candidate("p-1"))
+    assert registry.get(ref) is None
+
+
+@respx.mock
+async def test_the_tools_never_show_the_model_a_place_id(fake_llm: llm.FakeLLM):
+    """A place_id the model never sees is a place_id it cannot mangle."""
+    seen: list[dict] = []
+
+    mock_places()
+    fake_llm.put(MODULE, "default", agent_answer(("grocery", "market", "Westside Market")))
+    fake_llm.tool_scripts[(MODULE, "default")] = [
+        {"name": "search_nearby",
+         "input": {"category": "grocery", "included_types": ["supermarket"], "radius_m": 800}}
+    ]
+
+    from rentsearch.scans import environment as env
+
+    real_tools = env._agent_tools
+
+    def spy(listing, registry, calls):
+        tools = real_tools(listing, registry, calls)
+        for tool in tools:
+            inner = tool.run
+
+            async def wrapped(payload, _inner=inner):
+                rows = await _inner(payload)
+                seen.extend(rows)
+                return rows
+
+            tool.run = wrapped
+        return tools
+
+    monkeypatch_target = "rentsearch.scans.environment._agent_tools"
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(monkeypatch_target, spy)
+        await environment_scan(sample_listing(), static_dir=STATIC)
+
+    assert seen, "the tool returned nothing"
+    for row in seen:
+        assert "ref" in row and isinstance(row["ref"], int)
+        assert "place_id" not in row, f"the model must not see a place_id: {row}"

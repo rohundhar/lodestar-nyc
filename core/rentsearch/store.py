@@ -368,6 +368,12 @@ class Store:
             (scan.building_key, scan.model_dump_json(), _iso(scan.scanned_at)),
         )
 
+    def building_keys_with_environment(self) -> list[str]:
+        rows = self.db.execute(
+            "SELECT building_key FROM environment_scans ORDER BY building_key"
+        ).fetchall()
+        return [r["building_key"] for r in rows]
+
     def clear_cache(self, cache: CacheName, building_keys: Sequence[str] | None = None) -> int:
         table = {
             "building": "building_scans",

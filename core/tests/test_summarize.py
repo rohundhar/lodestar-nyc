@@ -7,7 +7,7 @@ import json
 import pytest
 
 from rentsearch import llm
-from rentsearch.models import ComparisonResult, ReportDraft, ScanError
+from rentsearch.models import ComparisonResult, FloodResult, ReportDraft, ScanError
 from rentsearch.report.flags import compute_flags
 from rentsearch.report.summarize import SYSTEM, _compact, summarize
 from tests.conftest import sample_enriched
@@ -169,3 +169,50 @@ async def test_the_fallback_report_with_no_flags_at_all(fake_llm: llm.FakeLLM):
     report = await summarize(sample_enriched(), [])
     assert report.verdict == "No flags raised."
     assert report.pros == [] and report.cons == []
+
+
+# ---------- the state the project is actually in ----------
+
+
+def test_the_payload_survives_a_missing_flood_distance():
+    """Regression: with the flood maps unbuilt the distance is None, and `round(None)`
+    raised here -- outside summarize()'s try -- which discarded every scan the listing
+    had already paid for. 70 of 74 listings were lost to this on a real run."""
+    enriched = sample_enriched()
+    enriched.building.flood = FloodResult(status="neither", distance_to_nearest_m=None)
+
+    data = payload(enriched)
+    assert data["flood"]["status"] == "neither"
+    assert "metres_to_nearest_zone" not in data["flood"]
+    assert "unavailable" in data["flood"]["note"]
+
+
+async def test_a_listing_with_no_static_data_at_all_still_gets_a_report(
+    fake_llm: llm.FakeLLM,
+):
+    fake_llm.put("summarize", "default", ReportDraft(verdict="Checks unavailable."))
+    enriched = sample_enriched()
+    enriched.building.flood = FloodResult(status="neither", distance_to_nearest_m=None)
+    enriched.building.rent_stab = None
+    enriched.comparison = ComparisonResult(match_method="none")
+
+    report = await summarize(enriched, compute_flags(enriched))
+    assert report.verdict == "Checks unavailable."
+
+
+async def test_a_failure_building_the_payload_falls_back_instead_of_raising(
+    fake_llm: llm.FakeLLM, monkeypatch: pytest.MonkeyPatch
+):
+    """The contract is that summarize never raises, whatever goes wrong inside it --
+    including while assembling the payload, which is where the round(None) bug lived."""
+    fake_llm.put("summarize", "default", ReportDraft(verdict="unused"))
+
+    def explode(*_args, **_kwargs):
+        raise TypeError("type NoneType doesn't define __round__ method")
+
+    monkeypatch.setattr("rentsearch.report.summarize._compact", explode)
+
+    enriched = sample_enriched()
+    report = await summarize(enriched, compute_flags(enriched))
+    assert report.verdict, "a verdict from the flags, not an exception"
+    assert report.flags == compute_flags(enriched)

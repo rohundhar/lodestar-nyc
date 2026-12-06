@@ -114,7 +114,7 @@ def _borough_of(lat: float, lng: float) -> str:
     return Borough.MANHATTAN.name
 
 
-def _check_csv(path: Path, required: set[str]) -> list[str]:
+def _check_csv(path: Path, required: set[str], name: str) -> list[str]:
     try:
         with path.open(newline="") as handle:
             reader = csv.DictReader(handle)
@@ -131,7 +131,7 @@ def _check_csv(path: Path, required: set[str]) -> list[str]:
         problems.append("no data rows")
         return problems
 
-    if path.name == "westegg_rents.csv" and not missing:
+    if name == "westegg_rents.csv" and not missing:
         from .tools.westegg import AreaRent, validate_rows
 
         parsed: list[AreaRent] = []
@@ -151,7 +151,7 @@ def _check_csv(path: Path, required: set[str]) -> list[str]:
                 problems.append(f"row {index}: {exc}")
         problems.extend(validate_rows(parsed))
 
-    if path.name == "rent_stabilized.csv" and not missing:
+    if name == "rent_stabilized.csv" and not missing:
         bad = [
             row["bbl"]
             for row in rows
@@ -161,7 +161,7 @@ def _check_csv(path: Path, required: set[str]) -> list[str]:
         if bad:
             problems.append(f"{len(bad)} row(s) have a BBL that is not 10 digits")
 
-    if path.name == "subway_stations.csv" and not missing:
+    if name == "subway_stations.csv" and not missing:
         west, south, east, north = NYC_BOUNDS
         outside = 0
         for row in rows:
@@ -178,9 +178,12 @@ def _check_csv(path: Path, required: set[str]) -> list[str]:
     return problems[:21]
 
 
-def validate_file(name: str, static_dir: Path | None = None) -> list[str]:
-    """Problems with one static file. An empty list means it passes."""
-    path = (static_dir or paths().static) / name
+def validate_path(name: str, path: Path) -> list[str]:
+    """Apply `name`'s contract to a file at any path.
+
+    Separate from validate_file so a setup job can check a staged file before it
+    replaces the live one -- see setup/install.py.
+    """
     if not path.exists():
         return ["missing"]
     if name in FLOOD_FILES:
@@ -188,7 +191,12 @@ def validate_file(name: str, static_dir: Path | None = None) -> list[str]:
     required = CSV_COLUMNS.get(name)
     if required is None:
         return [f"no contract defined for {name!r}"]
-    return _check_csv(path, required)
+    return _check_csv(path, required, name)
+
+
+def validate_file(name: str, static_dir: Path | None = None) -> list[str]:
+    """Problems with one static file in data/static/. An empty list means it passes."""
+    return validate_path(name, (static_dir or paths().static) / name)
 
 
 def validate_all(static_dir: Path | None = None) -> dict[str, list[str]]:

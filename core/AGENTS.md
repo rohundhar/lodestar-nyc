@@ -26,6 +26,13 @@
 `setup/` — one builder per file in `data/static/`
 `orchestrator.py` `cli.py`
 
+A builder never writes to the live path. It hands its content to `setup/install.py`,
+which stages it beside the target, applies that file's contract from `static_checks.py`,
+keeps the old file as a backup and only then swaps -- so a bad download cannot replace
+working data. A dataset arriving later than the listings also needs a fill-in path (see
+`orchestrator.backfill_subway`): re-scanning would pay the environment agent again for
+judgements that are still cached and still correct.
+
 ## Finish with
 
 ```

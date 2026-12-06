@@ -124,7 +124,9 @@ def _run_now(_params: NoParams, ctx: JobContext) -> JobResult:
 
     with open_store() as store:
         ctx.log("starting the pipeline")
-        summary = asyncio.run(run(store=store))
+        summary = asyncio.run(
+            run(store=store, on_progress=getattr(ctx, "on_progress", None))
+        )
 
     for name, value in summary.counts.items():
         ctx.log(f"{name}: {value}")
@@ -280,6 +282,56 @@ def _doctor(_params: NoParams, ctx: JobContext) -> JobResult:
     return JobResult(summary=f"all {len(report.checks)} checks passed")
 
 
+def _setup_subway(_params: NoParams, ctx: JobContext) -> JobResult:
+    import asyncio
+
+    from .setup.install import ContractFailed
+    from .setup.subway import build
+
+    try:
+        result = asyncio.run(build(ctx))
+    except ContractFailed as exc:
+        for problem in exc.problems[:10]:
+            ctx.log(problem, "error")
+        return JobResult(
+            status="failed",
+            summary=f"{exc.name} failed its contract; the previous file was left alone",
+        )
+
+    ctx.log("run 'Fill in subway data' next to put it on the listings")
+    return JobResult(
+        summary=(
+            f"{result.rows} station(s) written to {result.name}. "
+            f"Run 'Fill in subway data' to add it to the listings you already have."
+        ),
+    )
+
+
+def _backfill_subway(_params: NoParams, ctx: JobContext) -> JobResult:
+    """Add subway data to listings that were scanned before the station list existed."""
+    import asyncio
+
+    from .orchestrator import backfill_subway
+    from .store import open_store
+
+    async def work() -> tuple[int, int]:
+        with open_store() as store:
+            return await backfill_subway(
+                store, on_progress=getattr(ctx, "on_progress", None)
+            )
+
+    filled, refreshed = asyncio.run(work())
+    if not filled:
+        ctx.log("every building already has subway data")
+        return JobResult(summary="nothing to fill in")
+
+    ctx.log(f"{filled} building(s) filled, {refreshed} listing(s) rewritten")
+    return JobResult(
+        summary=f"{filled} building(s) now have subway data; "
+        f"{refreshed} listing(s) updated"
+    )
+
+
 def _phase_two(name: str):
     """A placeholder for the dataset builders, which arrive in phase 2."""
 
@@ -319,6 +371,15 @@ def ensure_registered() -> None:
         params_model=NoParams, run=_backfill_commutes,
     ))
     register(JobSpec(
+        name="backfill_subway", title="Fill in subway data",
+        description=(
+            "Adds subway stations and walking times to listings that were researched "
+            "before the station list existed. Much cheaper than a re-scan: it leaves "
+            "the nearby-places results alone instead of paying for them again."
+        ),
+        params_model=NoParams, run=_backfill_subway,
+    ))
+    register(JobSpec(
         name="validate_static", title="Check the datasets",
         description="Check every file in data/static/ against its contract. Changes nothing.",
         params_model=NoParams, run=_validate_static,
@@ -351,9 +412,13 @@ def ensure_registered() -> None:
         params_model=SetupRentStabParams, run=_phase_two("setup_rent_stab"),
     ))
     register(JobSpec(
-        name="setup_subway", title="Build the subway station list (phase 2)",
-        description="NOT BUILT YET. Downloads the MTA station list.",
-        params_model=NoParams, run=_phase_two("setup_subway"),
+        name="setup_subway", title="Build the subway station list",
+        description=(
+            "Downloads the MTA's ~496 subway platforms from NY Open Data and writes "
+            "subway_stations.csv. No API key needed. Afterwards, re-scan to fill in "
+            "the walk-to-the-subway column."
+        ),
+        params_model=NoParams, run=_setup_subway,
     ))
     register(JobSpec(
         name="capture_westegg", title="Capture the rent heatmap (phase 2)",

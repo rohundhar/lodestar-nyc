@@ -31,9 +31,11 @@ LOCK_NAME = "worker.lock"
 class StoreJobContext:
     """What a running job can do: log, check for cancellation, write artifacts."""
 
-    def __init__(self, store: Store, job_id: str):
+    def __init__(self, store: Store, job_id: str, on_progress=None):
         self.store = store
         self.job_id = job_id
+        # Set when a terminal is watching this job, so run_now can draw a progress bar.
+        self.on_progress = on_progress
 
     def log(self, message: str, level: str = "info") -> None:
         log.info("[%s] %s", self.job_id, message)
@@ -94,10 +96,10 @@ def release_lock(path: Path | None) -> None:
         path.unlink(missing_ok=True)
 
 
-def run_job(job: JobRun, store: Store, fake: bool = False) -> JobResult:
+def run_job(job: JobRun, store: Store, fake: bool = False, on_progress=None) -> JobResult:
     """Run one job to completion. Never raises: a failure becomes a failed result."""
     jobs.ensure_registered()
-    context = StoreJobContext(store, job.job_id)
+    context = StoreJobContext(store, job.job_id, on_progress=on_progress)
 
     if fake:
         context.log("fake worker: completing without doing any work")
@@ -135,6 +137,7 @@ def serve(
     fake: bool = False,
     once: bool = False,
     max_jobs: int | None = None,
+    on_progress=None,
 ) -> int:
     """Poll for queued jobs and run them. Returns the number of jobs run.
 
@@ -176,7 +179,7 @@ def serve(
                     time.sleep(poll)
                     continue
 
-                result = run_job(job, store, fake=fake)
+                result = run_job(job, store, fake=fake, on_progress=on_progress)
                 store.finish_job(
                     job.job_id,
                     result.status,
@@ -194,7 +197,7 @@ def serve(
     return done
 
 
-def run_now_and_wait(timeout_s: float = 3600.0) -> int:
+def run_now_and_wait(timeout_s: float = 3600.0, on_progress=None) -> int:
     """Queue `run_now` and run it here. What the 7:00 launchd call invokes.
 
     Going through the jobs table means a scheduled run and a manual one take the same
@@ -220,7 +223,7 @@ def run_now_and_wait(timeout_s: float = 3600.0) -> int:
         return 1
 
     release_lock(lock)
-    serve(once=True, max_jobs=1)
+    serve(once=True, max_jobs=1, on_progress=on_progress)
     with open_store(readonly=True) as store:
         current = store.get_job(job.job_id)
     return 0 if current and current.status == "succeeded" else 1

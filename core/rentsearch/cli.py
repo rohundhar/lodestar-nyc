@@ -62,22 +62,39 @@ def cmd_run(args: argparse.Namespace) -> int:
     the same path. `--direct` skips the queue, for debugging.
     """
     import asyncio
+    import logging
 
+    from .progress import ProgressPrinter, TidyLogHandler
     from .store import open_store
-    from .worker import run_now_and_wait
 
-    if not args.direct:
-        code = run_now_and_wait()
-        with open_store(readonly=True) as store:
-            latest = store.latest_run()
-        if latest is not None:
-            _print_run(latest)
-        return code
+    printer = ProgressPrinter(force_plain=args.plain)
 
-    from .orchestrator import run
+    # Route warnings through the printer so they do not land on top of the bar.
+    handler = TidyLogHandler(printer)
+    handler.setFormatter(logging.Formatter("  ! %(message)s"))
+    root = logging.getLogger()
+    root.setLevel(logging.WARNING)
+    root.handlers = [handler]
 
-    summary = asyncio.run(run())
-    return _print_run(summary)
+    try:
+        if not args.direct:
+            from .worker import run_now_and_wait
+
+            code = run_now_and_wait(on_progress=printer)
+            printer.finish()
+            with open_store(readonly=True) as store:
+                latest = store.latest_run()
+            if latest is not None:
+                _print_run(latest)
+            return code
+
+        from .orchestrator import run
+
+        summary = asyncio.run(run(on_progress=printer))
+        printer.finish()
+        return _print_run(summary)
+    finally:
+        printer.clear()
 
 
 def cmd_worker(args: argparse.Namespace) -> int:
@@ -208,6 +225,8 @@ def build_parser() -> argparse.ArgumentParser:
     run_cmd = sub.add_parser("run", help="one pipeline run")
     run_cmd.add_argument("--direct", action="store_true",
                          help="bypass the job queue (debugging; can overlap a scheduled run)")
+    run_cmd.add_argument("--plain", action="store_true",
+                         help="one line per phase instead of a live bar")
     run_cmd.set_defaults(func=cmd_run)
     worker = sub.add_parser("worker", help="run queued jobs")
     worker.add_argument("--fake", action="store_true",

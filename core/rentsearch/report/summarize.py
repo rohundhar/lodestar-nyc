@@ -65,10 +65,15 @@ def _compact(enriched: EnrichedListing, flags: list[Flag]) -> dict[str, Any]:
     }
 
     if building is not None and building.flood is not None:
-        payload["flood"] = {
-            "status": building.flood.status,
-            "metres_to_nearest_zone": round(building.flood.distance_to_nearest_m),
-        }
+        # The distance is None when neither flood map could be read, which is the normal
+        # state until the datasets are built. `round(None)` raised here and, because
+        # this ran outside summarize()'s try, took the whole listing down with it.
+        nearest = building.flood.distance_to_nearest_m
+        payload["flood"] = {"status": building.flood.status}
+        if nearest is not None:
+            payload["flood"]["metres_to_nearest_zone"] = round(nearest)
+        else:
+            payload["flood"]["note"] = "the flood maps are unavailable; status is unknown"
     if building is not None and building.rent_stab is not None:
         payload["rent_stabilized_building"] = building.rent_stab.building_on_list
     if building is not None and building.violations is not None:
@@ -130,10 +135,14 @@ def _compact(enriched: EnrichedListing, flags: list[Flag]) -> dict[str, Any]:
 
 
 async def summarize(enriched: EnrichedListing, flags: list[Flag]) -> ListingReport:
-    """A verdict with pros and cons. Falls back to a flag-derived report if Claude fails."""
-    payload = _compact(enriched, flags)
+    """A verdict with pros and cons. Never raises: a listing is worth showing without one.
 
+    Building the payload is inside the try on purpose. It used to sit outside, so a bug
+    in it escaped this function, propagated out of the orchestrator's enrich step, and
+    discarded every scan the listing had already paid for.
+    """
     try:
+        payload = _compact(enriched, flags)
         draft = await structured(
             model=load_config().models.report,
             system=SYSTEM,

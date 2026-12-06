@@ -28,7 +28,7 @@ data/rentsearch.db   everything the pipeline produces
 data/demo.db         seeded database for UI work; needs no API keys
 core/rentsearch/     api.py api_models.py config.py models.py store.py llm.py
                      jobs.py worker.py exports.py orchestrator.py cli.py
-                     demo.py doctor.py static_checks.py
+                     demo.py doctor.py static_checks.py progress.py
                      ingest/ geo/ tools/ scans/ report/ setup/
 dashboard/           app.py pages/ rentsearch_dashboard/
 launchd/             the two background jobs, and install.sh

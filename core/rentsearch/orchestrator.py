@@ -24,7 +24,9 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any, TypeVar
 
 from . import llm
@@ -41,6 +43,7 @@ from .models import (
     ParsedListing,
     RawAlert,
     RunSummary,
+    ScanError,
     SourceInfo,
     now_nyc,
 )
@@ -51,7 +54,7 @@ from .scans import environment as environment_scan_module
 from .scans.building import building_scan
 from .scans.commute import backfill_commutes, commutes
 from .scans.comparison import compare
-from .scans.environment import environment_scan
+from .scans.environment import environment_scan, subway_places
 from .store import Store, open_store
 
 log = logging.getLogger(__name__)
@@ -59,19 +62,53 @@ log = logging.getLogger(__name__)
 T = TypeVar("T")
 
 
+@dataclass
+class Progress:
+    """Where a run has got to.
+
+    Reported through a callback rather than printed, because core does not own the
+    terminal -- the CLI renders these, and the worker ignores them.
+    """
+
+    phase: str
+    done: int = 0
+    total: int | None = None
+    note: str = ""
+
+    @property
+    def fraction(self) -> float | None:
+        if not self.total:
+            return None
+        return min(1.0, self.done / self.total)
+
+
+ProgressHook = Callable[[Progress], None]
+
+
+def _noop(_progress: Progress) -> None:
+    pass
+
+
 async def gather_limited(
-    factories: list[Callable[[], Awaitable[T]]], limit: int
+    factories: list[Callable[[], Awaitable[T]]],
+    limit: int,
+    on_item: Callable[[], None] | None = None,
 ) -> list[T | BaseException]:
     """Run at most `limit` coroutines at a time, preserving order.
 
     Exceptions are returned in place, never raised: the caller decides what one
-    failure costs.
+    failure costs. `on_item` fires as each one finishes, in completion order, which is
+    what lets a concurrent phase report progress at all.
     """
     semaphore = asyncio.Semaphore(max(1, limit))
 
     async def run(factory: Callable[[], Awaitable[T]]) -> T:
         async with semaphore:
-            return await factory()
+            try:
+                return await factory()
+            finally:
+                if on_item is not None:
+                    on_item()
 
     return await asyncio.gather(
         *(run(factory) for factory in factories), return_exceptions=True
@@ -118,10 +155,12 @@ class ScanCache:
 
 
 async def _parse_alerts(
-    alerts: list[RawAlert], limit: int
+    alerts: list[RawAlert], limit: int, on_item: Callable[[], None] | None = None
 ) -> tuple[list[tuple[RawAlert, list[ParsedListing]]], list[str], list[str]]:
     """(alert, listings) per alert that parsed, plus the ids that parsed and failed."""
-    parsed = await gather_limited([lambda a=a: parse_alert(a) for a in alerts], limit)
+    parsed = await gather_limited(
+        [lambda a=a: parse_alert(a) for a in alerts], limit, on_item=on_item
+    )
 
     ok: list[tuple[RawAlert, list[ParsedListing]]] = []
     parsed_ids: list[str] = []
@@ -137,11 +176,13 @@ async def _parse_alerts(
 
 
 async def _geocode_all(
-    rows: list[tuple[ParsedListing, SourceInfo]], store: Store, limit: int
+    rows: list[tuple[ParsedListing, SourceInfo]], store: Store, limit: int,
+    on_item: Callable[[], None] | None = None,
 ) -> tuple[list[tuple[ParsedListing, Location, SourceInfo]], list[str]]:
     """Geocode concurrently. Listings with an unusable address are logged, not dropped silently."""
     located = await gather_limited(
-        [lambda d=details: geocode(d, store=store) for details, _source in rows], limit
+        [lambda d=details: geocode(d, store=store) for details, _source in rows], limit,
+        on_item=on_item,
     )
 
     kept: list[tuple[ParsedListing, Location, SourceInfo]] = []
@@ -189,33 +230,124 @@ async def enrich_listing(
     if commute_errors:
         enriched.building.errors.extend(commute_errors)
 
-    enriched.report = await summarize(enriched, compute_flags(enriched))
+    # The four scans above are the expensive part and they have already succeeded. A
+    # failure while flagging or writing the verdict must not throw them away, so the
+    # listing is saved either way and the report is best-effort.
+    try:
+        flags = compute_flags(enriched)
+        enriched.report = await summarize(enriched, flags)
+    except Exception as exc:  # noqa: BLE001
+        log.warning(
+            "could not build a report for %s (%s); saving the scans anyway",
+            listing.listing_id,
+            exc,
+        )
+        enriched.building.errors.append(
+            ScanError(part="report", message=str(exc), retryable=True)
+        )
+
     store.save_enriched(enriched)
     return enriched
 
 
 async def refresh_reports(
-    listing_ids: list[str], destinations: list[Destination], store: Store
+    listing_ids: list[str],
+    destinations: list[Destination],
+    store: Store,
+    on_progress: ProgressHook | None = None,
 ) -> int:
-    """Recompute flags and summaries from the authoritative tables.
+    """Rebuild each listing's enriched view from the authoritative tables.
 
     # SPEC: the spec's backfill_commutes writes the `commutes` table, but
     # EnrichedListing.commutes is frozen into `enriched.data_json`, so the dashboard
-    # would keep showing the old figures and COMMUTE_LONG would stay stale. The commutes
-    # table is authoritative, so a backfill has to refresh the listings it touched.
+    # would keep showing the old figures and COMMUTE_LONG would stay stale.
+
+    The same is true of the building and environment scans: `enriched` holds a frozen
+    copy of each, and `building_scans` / `environment_scans` are the live ones. So every
+    part is re-read here, not just the commutes -- otherwise filling a dataset in (the
+    subway list arriving, say) updates the cache and changes nothing a person can see.
+
+    A scan whose TTL has expired reads as absent; the frozen copy is kept in that case,
+    because stale data still beats blanking a listing.
     """
+    report = on_progress or _noop
+    wanted = {d.destination_id for d in destinations}
     refreshed = 0
-    for listing_id in listing_ids:
+
+    for index, listing_id in enumerate(listing_ids, start=1):
+        report(Progress(phase="Rewriting reports", done=index, total=len(listing_ids)))
         enriched = store.get_enriched(listing_id)
         if enriched is None:
             continue
-        fresh = store.commutes_for(enriched.listing.building_key)
-        wanted = {d.destination_id for d in destinations}
-        enriched.commutes = [c for c in fresh if c.destination_id in wanted]
+
+        building_key = enriched.listing.building_key
+        building = store.get_building_scan(building_key)
+        if building is not None:
+            enriched.building = building
+        environment = store.get_environment_scan(building_key)
+        if environment is not None:
+            enriched.environment = environment
+        enriched.commutes = [
+            c for c in store.commutes_for(building_key) if c.destination_id in wanted
+        ]
+
         enriched.report = await summarize(enriched, compute_flags(enriched))
         store.save_enriched(enriched)
         refreshed += 1
     return refreshed
+
+
+async def backfill_subway(
+    store: Store, static_dir: Path | None = None, on_progress: ProgressHook | None = None
+) -> tuple[int, int]:
+    """Fill in subway data for buildings whose environment scan has none.
+
+    Why this exists rather than a re-scan: a cached EnvironmentScan holds both the
+    agent's chosen places and the subway complexes, but the subway half is plain code
+    reading subway_stations.csv. When that dataset arrives, re-scanning would re-run the
+    agent for every building -- paying again for judgements that are already correct and
+    still cached. This recomputes only the missing half and merges it in.
+
+    Returns (buildings filled, reports refreshed).
+    """
+    report = on_progress or _noop
+    keys = [
+        key
+        for key in store.building_keys_with_environment()
+        if not (scan := store.get_environment_scan(key)) or not scan.places.get("subway")
+    ]
+    if not keys:
+        return 0, 0
+
+    report(Progress(phase="Filling in subway data", done=0, total=len(keys)))
+    filled: list[str] = []
+    for index, key in enumerate(keys, start=1):
+        listings = store.listings_in_building(key)
+        scan = store.get_environment_scan(key)
+        if not listings or scan is None:
+            report(Progress("Filling in subway data", index, len(keys)))
+            continue
+
+        found, errors = await subway_places(listings[0], static_dir=static_dir)
+        if found:
+            places = dict(scan.places)
+            places["subway"] = found
+            scan.places = places
+            # The "no station list" error is no longer true.
+            scan.errors = [e for e in scan.errors if e.part != "places:subway"]
+            scan.errors.extend(errors)
+            store.save_environment_scan(scan)
+            filled.append(key)
+        report(Progress("Filling in subway data", index, len(keys)))
+
+    # A filled-in walk changes the SUBWAY_FAR flag and the table, both of which are
+    # frozen into the enriched blob, so those listings need their reports rebuilt.
+    affected = [
+        listing.listing_id for key in filled for listing in store.listings_in_building(key)
+    ]
+    destinations = store.destinations()
+    refreshed = await refresh_reports(affected, destinations, store, on_progress=on_progress)
+    return len(filled), refreshed
 
 
 # ---------- the run ----------
@@ -226,9 +358,22 @@ async def run(
     connect: Connect | None = None,
     bypass: set[str] | None = None,
     only_listing_ids: list[str] | None = None,
+    on_progress: ProgressHook | None = None,
 ) -> RunSummary:
     """One pipeline run. Returns the run summary; never raises for a per-listing problem."""
     config = load_config()
+    report = on_progress or _noop
+
+    def counter(phase: str, total: int, note: str = "") -> Callable[[], None]:
+        """A callback that reports each completion within a concurrent phase."""
+        state = {"done": 0}
+
+        def tick() -> None:
+            state["done"] += 1
+            report(Progress(phase=phase, done=state["done"], total=total, note=note))
+
+        report(Progress(phase=phase, done=0, total=total, note=note))
+        return tick
     owns_store = store is None
     store = store or open_store()
 
@@ -244,6 +389,7 @@ async def run(
         )
 
         # ---- ingest ----
+        report(Progress(phase="Checking for new mail", note="connecting to Gmail"))
         try:
             fetched = fetch_alerts(since, store=store, connect=connect)
         except Exception as exc:  # noqa: BLE001
@@ -264,7 +410,9 @@ async def run(
         to_parse = [alert for alert in to_parse if alert is not None]
         counts["alerts"] = len(to_parse)
 
-        parsed, parsed_ids, failed_ids = await _parse_alerts(to_parse, limit=4)
+        parsed, parsed_ids, failed_ids = await _parse_alerts(
+            to_parse, limit=4, on_item=counter("Reading alerts", len(to_parse))
+        )
         for message_id in failed_ids:
             store.mark_alert_failed(message_id)
         errors.extend(f"parse failed: {mid}" for mid in failed_ids)
@@ -277,7 +425,8 @@ async def run(
         counts["parsed_listings"] = len(rows)
 
         located, geo_problems = await _geocode_all(
-            rows, store, limit=config.scan.listing_concurrency
+            rows, store, limit=config.scan.listing_concurrency,
+            on_item=counter("Finding addresses", len(rows)),
         )
         counts["geocoded"] = len(located)
         counts["dropped_addresses"] = len(geo_problems)
@@ -289,6 +438,7 @@ async def run(
         store.mark_alerts_processed(parsed_ids, listing_counts)
 
         # ---- de-duplicate ----
+        report(Progress(phase="Merging duplicates", note=f"{len(located)} listing(s)"))
         merged = merge(located, store)
         counts["listings"] = len(merged)
 
@@ -303,6 +453,22 @@ async def run(
             ]
         else:
             to_scan = [l for l in merged if store.needs_scan(l)]
+            # Also take up any listing from an earlier run that still has no enriched
+            # row. Two ways that happens, and the spec requires recovering from both:
+            # max_listings_per_run defers the tail of a big batch ("extra listings wait
+            # for the next run"), and a listing whose enrichment failed is stored but
+            # unusable. Without this they are stranded, because `merged` only ever holds
+            # the listings from this run's alerts, and those alerts are not re-parsed.
+            seen = {l.listing_id for l in to_scan}
+            backlog = [
+                listing
+                for listing in store.all_listings()
+                if listing.listing_id not in seen and store.needs_scan(listing)
+            ]
+            if backlog:
+                log.info("picking up %d listing(s) left over from earlier runs", len(backlog))
+                counts["backlog"] = len(backlog)
+            to_scan += backlog
 
         # Oldest first, so a backlog drains in a predictable order rather than
         # starving the same listings every run.
@@ -327,9 +493,16 @@ async def run(
                 for listing in capped
             ],
             limit=config.scan.listing_concurrency,
+            on_item=counter(
+                "Researching listings", len(capped), "flood, violations, places, commute"
+            ),
         )
 
+        # Scan errors are counted per listing but reported per cause. With the static
+        # datasets unbuilt, every listing raises the same four, and listing them one by
+        # one buried the run summary under hundreds of identical lines.
         scan_errors = 0
+        by_cause: dict[str, int] = {}
         for listing, result in zip(capped, results, strict=True):
             if isinstance(result, BaseException):
                 message = f"enrich failed for {listing.listing_id}: {result}"
@@ -338,19 +511,30 @@ async def run(
                 continue
             parts = list(result.building.errors) + list(result.environment.errors)
             scan_errors += len(parts)
-            errors.extend(f"{listing.listing_id}: {part.part}" for part in parts)
+            for part in parts:
+                by_cause[part.part] = by_cause.get(part.part, 0) + 1
         counts["scan_errors"] = scan_errors
+
+        for cause, count in sorted(by_cause.items(), key=lambda kv: -kv[1]):
+            errors.append(
+                f"{cause}: {count} listing(s)"
+                if count > 1
+                else f"{cause}: 1 listing"
+            )
 
         # ---- backfill new or edited destinations ----
         stale = store.listings_missing_commutes(destinations)
         stale = [l for l in stale if l.listing_id not in {c.listing_id for c in capped}]
         if stale:
+            report(Progress(phase="Filling in commutes", total=len(stale),
+                            note=f"{len(destinations)} destination(s)"))
             filled = await backfill_commutes(stale, destinations, store)
             counts["commutes_backfilled"] = len(filled)
             counts["reports_refreshed"] = await refresh_reports(
                 list(filled), destinations, store
             )
 
+        report(Progress(phase="Saving", note="writing the results"))
         run_summary.counts = counts
         run_summary.errors = errors[:50]
         run_summary.status = "partial" if errors else "ok"

@@ -10,8 +10,10 @@ something qualifies, and the dashboard decides what counts as near or far.
 
 # SPEC: the spec's chokepoint for "every submitted place_id must have been returned by a
 # tool in this session" was the forced `submit` tool. With structured outputs there is no
-# submit tool, so that guard lives here, applied to the parsed answer -- see
-# `_resolve`, which drops any place_id the tools never returned.
+# submit tool, so that guard lives here, applied to the parsed answer -- see `_resolve`,
+# which drops any reference the tools never handed out. The agent also never sees a
+# place_id: it picks places by a short integer ref, because transcribing a 27-character
+# opaque id is something models get wrong (see _agent_tools).
 """
 
 from __future__ import annotations
@@ -77,20 +79,52 @@ Rules:
 - Never reject a place for being far away. If nothing qualifies within the current
   radius, call the tool again with a larger radius_m (it doubles well: 800, 1600, 3200,
   4000) until at least one place qualifies in every category.
-- Only return a place_id that a tool returned to you in this conversation. Never invent,
-  guess or alter one.
+- Identify each place by the `ref` number the tool gave it. Never invent a ref, and never
+  return one a tool did not hand you.
 - Give a short why_kept for each place, such as "independent bodega" or "NYPL branch".
 - Judge from the place's name and types. Do not report walking times or distances
   yourself; code fills those in.
 """
 
 
+class Registry:
+    """The candidates the tools returned this session, numbered.
+
+    A `ref` is the only handle the agent gets on a place; everything else -- the name,
+    the coordinates, the walking time -- is read back from here, so the model cannot
+    report a number code did not measure.
+    """
+
+    def __init__(self) -> None:
+        self._by_ref: dict[int, Candidate] = {}
+        self._refs: dict[str, int] = {}
+
+    def add(self, candidate: Candidate) -> int:
+        """Number a candidate, reusing its ref if a previous search already returned it."""
+        existing = self._refs.get(candidate.place_id)
+        if existing is not None:
+            # Keep whichever copy carries a walking time.
+            if self._by_ref[existing].walk_min is None and candidate.walk_min is not None:
+                self._by_ref[existing] = candidate
+            return existing
+        ref = len(self._by_ref) + 1
+        self._by_ref[ref] = candidate
+        self._refs[candidate.place_id] = ref
+        return ref
+
+    def get(self, ref: int) -> Candidate | None:
+        return self._by_ref.get(ref)
+
+    def __len__(self) -> int:
+        return len(self._by_ref)
+
+
 class AgentPlace(BaseModel):
     """One place the agent kept. Code resolves everything else from tool data."""
 
     category: Literal["grocery", "coffee", "deli", "park", "library"]
-    place_id: str
-    name: str
+    ref: int
+    name: str = ""
     why_kept: str = ""
 
 
@@ -153,26 +187,35 @@ async def subway_places(
 
 
 def _agent_tools(
-    listing: Listing, registry: dict[str, Candidate], calls: list[str]
+    listing: Listing, registry: Registry, calls: list[str]
 ) -> list[AgentTool]:
-    """search_nearby and search_text, both recording every candidate they return."""
+    """search_nearby and search_text, both numbering every candidate they return.
+
+    # SPEC: the spec has the agent return Google `place_id`s. Those are 27-character
+    # opaque strings, and asking a model to transcribe one is asking for trouble: a real
+    # run produced ids with the 16-character prefix duplicated, ids with the place's name
+    # spliced into them, and well-formed ids that no tool had returned. Each candidate
+    # gets a short integer `ref` instead, which cannot drift into a different place and
+    # is rejected outright if out of range. The place_id never reaches the model.
+    """
     lat, lng = listing.location.lat, listing.location.lng
     config = load_config()
 
     def record(found: list[Candidate]) -> list[dict]:
+        rows = []
         for candidate in found:
-            registry[candidate.place_id] = candidate
-        return [
-            {
-                "place_id": c.place_id,
-                "name": c.name,
-                "primary_type": c.primary_type,
-                "types": c.types[:8],
-                "walk_min": c.walk_min,
-                "walk_m": c.walk_m,
-            }
-            for c in found
-        ]
+            ref = registry.add(candidate)
+            rows.append(
+                {
+                    "ref": ref,
+                    "name": candidate.name,
+                    "primary_type": candidate.primary_type,
+                    "types": candidate.types[:8],
+                    "walk_min": candidate.walk_min,
+                    "walk_m": candidate.walk_m,
+                }
+            )
+        return rows
 
     def clamp(radius: object) -> int:
         try:
@@ -247,22 +290,23 @@ def _agent_tools(
 
 
 def _resolve(
-    answer: AgentPlaces, registry: dict[str, Candidate]
+    answer: AgentPlaces, registry: Registry
 ) -> dict[PlaceCategory, list[NearbyPlace]]:
     """Turn the agent's choices into NearbyPlaces, using only tool-supplied numbers.
 
-    Any place_id the tools never returned is dropped: it was invented.
+    A ref the tools never handed out is dropped: it was invented.
     """
     keep = load_config().scan.places_per_category
     grouped: dict[PlaceCategory, list[NearbyPlace]] = {}
 
     for choice in answer.places:
-        candidate = registry.get(choice.place_id)
+        candidate = registry.get(choice.ref)
         if candidate is None:
             log.warning(
-                "environment agent returned an unknown place_id %r (%s); dropping it",
-                choice.place_id,
-                choice.name,
+                "environment agent returned ref %s, which no tool handed out "
+                "(it offered 1-%d); dropping it",
+                choice.ref,
+                len(registry),
             )
             continue
         if candidate.walk_min is None or candidate.walk_m is None:
@@ -342,7 +386,7 @@ async def environment_scan(
     """Scan one building's surroundings. Never raises."""
     config = load_config()
     errors: list[ScanError] = []
-    registry: dict[str, Candidate] = {}
+    registry = Registry()
     calls: list[str] = []
     method: Literal["agent", "fallback"] = "agent"
 
