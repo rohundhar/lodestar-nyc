@@ -35,10 +35,11 @@ This is a work in progress. Here's what you can actually do today.
 | Running itself automatically every morning at 7am | **Works** |
 | Nearest subway, and the lines it serves | **Works** |
 | Flood-zone status, and distance to the nearest zone | **Works** |
-| Rent stabilization, rent-vs-neighbourhood | **Not yet** — needs two more public datasets (Phase 2) |
+| "Building has registered rent-stabilized units" | **Works** |
+| Rent vs. the neighbourhood median | **Not yet** — needs one more dataset (Phase 2) |
 
-So everything works except the three checks that still need a public dataset
-downloaded; those columns stay blank until Phase 2. `./rentsearch doctor` (Step 6) tells you exactly that.
+So everything works except the price comparison, which still needs its dataset; that
+column stays blank until Phase 2 finishes. `./rentsearch doctor` (Step 6) tells you exactly that.
 
 **Want to look around first, with no accounts and no API keys?** Install (Step 1), then:
 
@@ -409,14 +410,14 @@ jobs, run `make worker` in a spare terminal while you use the dashboard.
 
 ## What's left
 
-Three datasets are still to come. Each one has a **Build …** button on the Admin page;
-the three below are still placeholders and say so when you run them.
+One dataset is still to come. Each has a **Build …** button on the Admin page; the one
+still marked Placeholder says so when you run it.
 
 | Dataset | Unlocks | Status |
 |---|---|---|
 | MTA subway stations | Nearest station, its lines, the walk to it | **Done** |
 | FEMA flood maps (effective + preliminary) | Flood-zone status and distance | **Done** |
-| Rent-stabilized building lists | "Building has registered rent-stabilized units" | Placeholder |
+| Rent-stabilized building lists | "Building has registered rent-stabilized units" | **Done** |
 | West Egg rent heatmap | Rent vs. the neighbourhood median | Placeholder |
 
 **After building a dataset, run the matching "Fill in …" job** — *Fill in building

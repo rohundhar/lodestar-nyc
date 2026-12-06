@@ -26,6 +26,17 @@
 `setup/` — one builder per file in `data/static/`
 `orchestrator.py` `cli.py`
 
+Three of the four builders are implemented (`subway.py`, `flood.py`, `rent_stab.py`);
+`westegg` remains a placeholder. Two rules learned the hard way:
+
+- **A builder's job must never be queued by name in a test.** The moment a placeholder
+  becomes real, any test naming it downloads tens of megabytes inside `make check`.
+  `tests/test_worker.py` has a structural guard; find the placeholder dynamically.
+- **Validate against an independent oracle, not a fixture.** Flood geometry is checked
+  against FEMA's own point query, and constructed BBLs against NYC GeoSearch. Both are
+  `live` tests, and both found things fixtures could not: a wrong BBL fails *silently*,
+  since every lookup simply reports "not on the list".
+
 A builder never writes to the live path. It hands its content to `setup/install.py`,
 which stages it beside the target, applies that file's contract from `static_checks.py`,
 keeps the old file as a backup and only then swaps -- so a bad download cannot replace

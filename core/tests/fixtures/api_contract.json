@@ -206,6 +206,9 @@
       "open_violations": {
         "required": false
       },
+      "photo_url": {
+        "required": false
+      },
       "rent_usd": {
         "required": true
       },

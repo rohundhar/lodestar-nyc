@@ -13,8 +13,6 @@ for why that is not a stylistic choice.
 
 from __future__ import annotations
 
-import html
-
 import pydeck
 import streamlit as st
 from rentsearch import api
@@ -26,6 +24,8 @@ from . import detail as detail_view
 SELECTED_KEY = "selected_listing"
 MAP_KEY = "apartment_map"
 LISTING_LAYER = "apartments"
+OVERVIEW_HEIGHT_PX = 560
+SIDE_BY_SIDE_HEIGHT_PX = 640
 
 # Rent against the neighbourhood: the one thing a map can show that a table cannot --
 # where the good-value listings cluster. Three bands, which is also the most colour can
@@ -41,14 +41,55 @@ FLOOD_IN_ZONE = ("both_maps", "effective_only", "preliminary_only")
 # Every layer shares ONE tooltip template, and Streamlit leaves a `{field}` the hovered
 # object lacks in place as literal text. So every point -- apartment or pin -- carries
 # exactly these keys, already worded for its own kind; unused lines are "" and collapse.
+#
+# Streamlit HTML-escapes each value as it fills the template, so values are plain text
+# (escaping them here too would show "&amp;"), and markup can only come from the template.
+# That is why the photo is an <img> in the template, switched on and off by a value.
 TOOLTIP_KEYS = ("tip_title", "tip_sub", "tip_1", "tip_2", "tip_3", "tip_4")
+PHOTO_KEYS = ("tip_photo", "tip_photo_box", "tip_img")
+TOOLTIP_WIDTH_PX = 280
+PHOTO_HEIGHT_PX = 150
 
 
-def _tooltip(title: str, sub: str = "", *lines: str) -> dict[str, str]:
-    """The tooltip fields for one point. Values land in innerHTML, so they are escaped."""
+def _tooltip(
+    title: str, sub: str = "", *lines: str, photo_slot: bool = False, photo: str | None = None
+) -> dict[str, str]:
+    """The tooltip fields for one point.
+
+    `photo_slot` gives the point the photo area at the top (apartments have one, and
+    show "No photo" when the alert had none, so every apartment tooltip has one shape).
+    """
     values = [title, sub, *lines][: len(TOOLTIP_KEYS)]
     values += [""] * (len(TOOLTIP_KEYS) - len(values))
-    return {key: html.escape(value) for key, value in zip(TOOLTIP_KEYS, values, strict=True)}
+    fields = dict(zip(TOOLTIP_KEYS, values, strict=True))
+    fields["tip_photo"] = photo or ""
+    fields["tip_photo_box"] = "block" if photo_slot else "none"
+    fields["tip_img"] = "block" if photo_slot and photo else "none"
+    return fields
+
+
+TOOLTIP_HTML = (
+    # The photo: the top half. The "No photo" text sits underneath the image, so it also
+    # shows when an image link from an old alert has stopped working (onerror hides it).
+    f"<div style='display:{{tip_photo_box}};position:relative;height:{PHOTO_HEIGHT_PX}px;"
+    "background:#2a3040'>"
+    "<div style='position:absolute;top:0;left:0;right:0;bottom:0;display:flex;"
+    "align-items:center;justify-content:center;color:#8a93a6;font-size:11px'>No photo</div>"
+    "<img src='{tip_photo}' alt='' referrerpolicy='no-referrer' "
+    "onerror=\"this.style.display='none'\" "
+    "style='display:{tip_img};position:absolute;top:0;left:0;width:100%;height:100%;"
+    "object-fit:cover'>"
+    "</div>"
+    # The facts: the bottom half.
+    "<div style='padding:8px 10px 9px'>"
+    "<b>{tip_title}</b>"
+    "<div style='opacity:.75'>{tip_sub}</div>"
+    "<div>{tip_1}</div>"
+    "<div>{tip_2}</div>"
+    "<div>{tip_3}</div>"
+    "<div>{tip_4}</div>"
+    "</div>"
+)
 
 
 def _band(row: ListingRow) -> str:
@@ -125,6 +166,8 @@ def _apartment_points(rows: list[ListingRow], selected: str | None) -> list[dict
                     f"{row.nearest_subway} · {row.subway_walk_min} min"
                     if row.nearest_subway and row.subway_walk_min is not None else "—"
                 ),
+                photo_slot=True,
+                photo=row.photo_url,
             ),
         })
     return points
@@ -217,18 +260,12 @@ def _deck(
         ),
         map_style=None,  # follows the Streamlit theme, so it works light and dark
         tooltip={
-            "html": (
-                "<b>{tip_title}</b>"
-                "<div style='opacity:.75'>{tip_sub}</div>"
-                "<div>{tip_1}</div>"
-                "<div>{tip_2}</div>"
-                "<div>{tip_3}</div>"
-                "<div>{tip_4}</div>"
-            ),
+            "html": TOOLTIP_HTML,
             "style": {
                 "backgroundColor": "#1f2430", "color": "white",
-                "fontSize": "12px", "padding": "8px", "borderRadius": "6px",
-                "maxWidth": "260px",
+                "fontSize": "12px", "padding": "0", "borderRadius": "8px",
+                "overflow": "hidden", "width": f"{TOOLTIP_WIDTH_PX}px",
+                "boxShadow": "0 4px 14px rgba(0,0,0,.35)",
             },
         },
     )
@@ -291,23 +328,18 @@ def render() -> None:
         )
         zoom = 11.0 if len(rows) > 1 else 14.0
 
-    event = st.pydeck_chart(
-        _deck(_apartment_points(rows, selected), pins, centre, zoom),
-        width="stretch",
-        height=560,
-        key=MAP_KEY,
-        on_select="rerun",
-        selection_mode="single-object",
-    )
+    if not selected:
+        _overview(rows, centre, zoom)
+        return
 
-    clicked = _selected_from(event)
-    if clicked and clicked != selected:
-        st.session_state[SELECTED_KEY] = clicked
-        st.rerun()
-
-    if listing_map:
+    # A selection puts the research BESIDE the map, so the two can be read together:
+    # the map and its legend on the left, the full detail in a panel of the same height
+    # on the right that scrolls by itself.
+    map_column, detail_column = st.columns([3, 2], gap="medium")
+    with map_column:
+        _map(rows, selected, pins, centre, zoom, height=SIDE_BY_SIDE_HEIGHT_PX)
         counts: dict[str, int] = {}
-        for pin in listing_map.pins:
+        for pin in listing_map.pins if listing_map else []:
             if pin.kind != "listing":
                 counts[pin.kind] = counts.get(pin.kind, 0) + 1
         st.caption("Around the selected apartment:")
@@ -315,30 +347,49 @@ def render() -> None:
         if st.button("Clear selection"):
             st.session_state[SELECTED_KEY] = None
             st.rerun()
-    else:
-        st.caption("**Click an apartment** to see what is around it. Colour is its rent "
-                   "against the neighbourhood median:")
-        columns = st.columns(len(BANDS))
-        bands = [_band(row) for row in rows]
-        for column, (band, (colour, label)) in zip(columns, BANDS.items(), strict=True):
-            red, green, blue = colour
-            column.markdown(
-                f"<span style='display:inline-block;width:11px;height:11px;"
-                f"border-radius:50%;background:rgb({red},{green},{blue});"
-                f"margin-right:6px;vertical-align:middle'></span>"
-                f"{label} ({bands.count(band)})",
-                unsafe_allow_html=True,
-            )
+    with detail_column:
+        with st.container(height=SIDE_BY_SIDE_HEIGHT_PX + 120, border=False):
+            found = api.get_listing(selected)
+            if found is None:
+                st.warning("That listing is no longer in the database.")
+            else:
+                detail_view.render(found, compact=True)
 
-    st.divider()
-    if selected:
-        found = api.get_listing(selected)
-        if found is None:
-            st.warning("That listing is no longer in the database.")
-        else:
-            detail_view.render(found)
-    else:
-        st.info(
-            "Nothing selected. Click a dot on the map, or use the **Listings** page for "
-            "the full table."
+
+def _map(rows, selected, pins, centre, zoom, height: int) -> None:
+    """Draw the map, and turn a click on an apartment into the selection."""
+    event = st.pydeck_chart(
+        _deck(_apartment_points(rows, selected), pins, centre, zoom),
+        width="stretch",
+        height=height,
+        key=MAP_KEY,
+        on_select="rerun",
+        selection_mode="single-object",
+    )
+    clicked = _selected_from(event)
+    if clicked and clicked != selected:
+        st.session_state[SELECTED_KEY] = clicked
+        st.rerun()
+
+
+def _overview(rows, centre, zoom) -> None:
+    """Nothing selected: the whole map, full width, with the rent-band legend."""
+    _map(rows, None, [], centre, zoom, height=OVERVIEW_HEIGHT_PX)
+    st.caption("**Click an apartment** to see what is around it. Colour is its rent "
+               "against the neighbourhood median:")
+    columns = st.columns(len(BANDS))
+    bands = [_band(row) for row in rows]
+    for column, (band, (colour, label)) in zip(columns, BANDS.items(), strict=True):
+        red, green, blue = colour
+        column.markdown(
+            f"<span style='display:inline-block;width:11px;height:11px;"
+            f"border-radius:50%;background:rgb({red},{green},{blue});"
+            f"margin-right:6px;vertical-align:middle'></span>"
+            f"{label} ({bands.count(band)})",
+            unsafe_allow_html=True,
         )
+    st.divider()
+    st.info(
+        "Nothing selected. Click a dot on the map, or use the **Listings** page for "
+        "the full table."
+    )

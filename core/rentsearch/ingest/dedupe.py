@@ -159,9 +159,13 @@ def _add_sighting(
     else:
         sightings[duplicate] = sighting
 
-    # Keep whichever unit we actually know: a site that omits it must not erase it.
+    # Keep whichever unit and photo we actually know: a site that omits one must not
+    # erase it.
     details = details.model_copy(
-        update={"unit": details.unit or listing.details.unit}
+        update={
+            "unit": details.unit or listing.details.unit,
+            "photo_url": details.photo_url or listing.details.photo_url,
+        }
     )
     return listing.model_copy(
         update={

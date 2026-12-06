@@ -810,3 +810,72 @@ async def test_backfill_subway_is_a_no_op_when_everything_has_it(
 
     filled, refreshed = await backfill_subway(store, static_dir=static)
     assert (filled, refreshed) == (0, 0), "a second pass has nothing left to do"
+
+
+# ---------- photo backfill ----------
+
+BACKFILL_PHOTO = "https://photos.zillowstatic.com/fp/cover-sc_576_384.png"
+CARD = (
+    '<a href="https://streeteasy.com/building/305-w-98/4b">'
+    f'<img src="{BACKFILL_PHOTO}" width="320"> Rental Unit 305 W 98th St #4B $3,400</a>'
+)
+
+
+def _stored_alert(store: Store, html: str, message_id: str = "<old@streeteasy.com>") -> None:
+    from rentsearch.models import RawAlert
+    from tests.conftest import sample_source
+
+    store.save_alert(RawAlert(
+        message_id=message_id, source=sample_source(), fetched_from="inbox",
+        received_at=datetime(2026, 11, 30, 6, 0, tzinfo=NYC_TZ), subject="1 new listing",
+        html=html,
+    ))
+    store.mark_alert_parsed(message_id, 1)
+
+
+async def test_backfill_photos_fills_the_listing_and_its_enriched_copy(
+    store: Store, fake_llm: llm.FakeLLM
+):
+    from rentsearch.orchestrator import backfill_photos
+    from tests.conftest import sample_enriched
+
+    store.save_enriched(sample_enriched())       # 305 W 98th St #4B, linked as in CARD
+    before = store.get_listing("l-0001")
+    _stored_alert(store, CARD)
+
+    assert await backfill_photos(store) == (1, 1)
+    listing = store.get_listing("l-0001")
+    assert str(listing.details.photo_url) == BACKFILL_PHOTO
+    assert str(store.get_enriched("l-0001").listing.details.photo_url) == BACKFILL_PHOTO
+    # A backfill is not a sighting, and it costs nothing.
+    assert listing.last_seen == before.last_seen
+    assert listing.sightings == before.sightings
+    assert fake_llm.calls == []
+
+
+async def test_backfill_photos_leaves_other_apartments_alone(store: Store):
+    from rentsearch.orchestrator import backfill_photos
+    from tests.conftest import sample_enriched
+
+    store.save_enriched(sample_enriched())
+    _stored_alert(store, CARD.replace("305-w-98/4b", "305-w-98/7c").replace("#4B", "#7C"))
+
+    assert await backfill_photos(store) == (1, 0)
+    assert store.get_listing("l-0001").details.photo_url is None
+
+
+async def test_backfill_photos_keeps_a_photo_unless_asked_to_refresh(store: Store):
+    from rentsearch.orchestrator import backfill_photos
+    from tests.conftest import sample_enriched, sample_listing
+
+    listing = sample_listing()
+    listing.details = type(listing.details)(
+        **listing.details.model_dump(exclude={"photo_url"}),
+        photo_url="https://www.compass.com/ucfe-assets/compass_light.png",
+    )
+    store.save_enriched(sample_enriched(listing=listing))
+    _stored_alert(store, CARD)
+
+    assert await backfill_photos(store) == (0, 0), "nothing missing, nothing to do"
+    assert await backfill_photos(store, refresh=True) == (1, 1)
+    assert str(store.get_listing("l-0001").details.photo_url) == BACKFILL_PHOTO

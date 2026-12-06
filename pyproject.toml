@@ -24,6 +24,9 @@ dev = [
     "pytest-asyncio>=0.24",
     "respx>=0.21",
     "import-linter>=2.1",
+    # Generates the synthetic PDFs the rent-stabilized parser is tested against. A
+    # parser needs documents to parse, and generating them beats committing binaries.
+    "reportlab>=4.2",
 ]
 
 [tool.pytest.ini_options]

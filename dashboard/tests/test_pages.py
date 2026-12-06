@@ -261,6 +261,85 @@ def test_every_map_tooltip_field_exists_on_every_layer(demo_root: Path):
     assert subway["tip_sub"] == "Subway"
 
 
+def test_tooltip_values_are_plain_text():
+    """Streamlit HTML-escapes each value itself; escaping here too would show "&amp;"."""
+    from rentsearch_dashboard.map_view import _tooltip
+
+    assert _tooltip("Smith & Co <Deli>")["tip_title"] == "Smith & Co <Deli>"
+
+
+def test_an_apartment_tooltip_leads_with_its_cover_photo(demo_root: Path):
+    from rentsearch import api
+    from rentsearch_dashboard import map_view
+
+    rows = api.list_listings()
+    points = {p["listing_id"]: p for p in map_view._apartment_points(rows, None)}
+    with_photo = next(r for r in rows if r.photo_url)
+    without = next(r for r in rows if not r.photo_url)
+
+    assert points[with_photo.listing_id]["tip_photo"] == with_photo.photo_url
+    assert points[with_photo.listing_id]["tip_img"] == "block"
+    # No photo in the alert: the same shape, with the slot saying so.
+    assert points[without.listing_id]["tip_photo_box"] == "block"
+    assert points[without.listing_id]["tip_img"] == "none"
+
+    # The photo comes first in the template: the top of the tooltip.
+    html = map_view.TOOLTIP_HTML
+    assert html.index("{tip_photo}") < html.index("{tip_title}")
+
+
+def test_a_place_pin_has_no_photo_slot(demo_root: Path):
+    from rentsearch import api
+    from rentsearch_dashboard import map_view
+
+    pins = map_view._pin_points(api.listing_map(api.list_listings()[0].listing_id))
+    assert all(p["tip_photo_box"] == "none" and p["tip_img"] == "none" for p in pins)
+
+
+def _side_by_side(test):
+    """The (map, detail) column pair, or None."""
+    columns = list(test.columns)
+    for left, right in zip(columns, columns[1:]):
+        if (round(left.weight, 2), round(right.weight, 2)) == (0.6, 0.4):
+            return left, right
+    return None
+
+
+def test_a_selection_puts_the_detail_beside_the_map(demo_root: Path):
+    from rentsearch import api
+    from rentsearch_dashboard.map_view import SELECTED_KEY
+
+    test = app_test(MAP)
+    test.session_state[SELECTED_KEY] = api.list_listings()[0].listing_id
+    test.run()
+
+    pair = _side_by_side(test)
+    assert pair is not None, "the map and the detail should share a row"
+    left, right = pair
+    assert left.get("deck_gl_json_chart"), "the map is on the left"
+    assert any(tab.label == "Building" for tab in right.tabs), "the research on the right"
+
+
+def test_nothing_selected_keeps_the_map_full_width(demo_root: Path):
+    assert _side_by_side(run_page(MAP)) is None
+
+
+def test_the_listing_link_is_the_title_and_a_button(demo_root: Path):
+    from rentsearch import api
+    from rentsearch_dashboard.map_view import SELECTED_KEY
+
+    row = api.list_listings()[0]
+    test = app_test(MAP)
+    test.session_state[SELECTED_KEY] = row.listing_id
+    test.run()
+
+    titles = [m.value for m in test.markdown if m.value.startswith("### [")]
+    assert titles and titles[0].endswith(f"]({row.listing_url})"), "the address is the link"
+    buttons = test.get("link_button")
+    assert [b.proto.url for b in buttons] == [row.listing_url]
+    assert buttons[0].proto.type == "primary", "prominent, not a footnote"
+
+
 def test_a_selected_listing_can_be_cleared(demo_root: Path):
     from rentsearch import api
     from rentsearch_dashboard.map_view import SELECTED_KEY

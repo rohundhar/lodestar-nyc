@@ -83,6 +83,9 @@ class ListingRow(BaseModel):
     sqft: int | None = None
     no_fee: bool | None = None
     listing_url: str | None = None
+    # The cover photo exactly as the alert email showed it: a URL on the listing site's
+    # own image host, never a copy. None when the email had none, or predates photos.
+    photo_url: str | None = None
     diff_pct: float | None = None
     diff_usd: int | None = None
     area_rent_usd: int | None = None

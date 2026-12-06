@@ -91,5 +91,50 @@ async def get_json(url: str, **kwargs: Any) -> dict[str, Any]:
     return await request_json("GET", url, **kwargs)
 
 
+async def _fetch(url: str, timeout: float, headers: dict[str, str] | None) -> httpx.Response:
+    async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
+        try:
+            response = await client.get(url, headers=headers)
+        except httpx.TimeoutException as exc:
+            raise HttpError(f"timeout after {timeout}s: {url}", retryable=True) from exc
+    if response.status_code >= 400:
+        raise HttpError(
+            f"HTTP {response.status_code} from {url}",
+            status=response.status_code,
+            retryable=response.status_code in RETRYABLE_STATUS,
+        )
+    return response
+
+
+async def get_bytes(
+    url: str, timeout: float = 120.0, headers: dict[str, str] | None = None
+) -> bytes:
+    """Download a file under the retry policy. A longer default timeout: these are PDFs."""
+    async for attempt in AsyncRetrying(
+        stop=stop_after_attempt(MAX_ATTEMPTS),
+        wait=wait_exponential(multiplier=BACKOFF_MULTIPLIER, max=BACKOFF_MAX_S),
+        retry=retry_if_exception(_is_retryable),
+        reraise=True,
+    ):
+        with attempt:
+            return (await _fetch(url, timeout, headers)).content
+    raise AssertionError("unreachable")  # pragma: no cover
+
+
+async def get_text(
+    url: str, timeout: float = TIMEOUT_S, headers: dict[str, str] | None = None
+) -> str:
+    """Download a page as text, for the rare case of having to read one."""
+    async for attempt in AsyncRetrying(
+        stop=stop_after_attempt(MAX_ATTEMPTS),
+        wait=wait_exponential(multiplier=BACKOFF_MULTIPLIER, max=BACKOFF_MAX_S),
+        retry=retry_if_exception(_is_retryable),
+        reraise=True,
+    ):
+        with attempt:
+            return (await _fetch(url, timeout, headers)).text
+    raise AssertionError("unreachable")  # pragma: no cover
+
+
 async def post_json(url: str, **kwargs: Any) -> dict[str, Any]:
     return await request_json("POST", url, **kwargs)

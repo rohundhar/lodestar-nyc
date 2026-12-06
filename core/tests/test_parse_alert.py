@@ -109,112 +109,6 @@ def test_input_is_truncated_to_the_parser_budget():
     assert len(text) == MAX_CHARS
 
 
-# ---------- photos ----------
-
-PHOTO = "https://photos.zillowstatic.com/fp/38695eded80753f684d0304b8f1290f7-sc_576_384.png"
-
-
-def test_images_are_dropped_unless_photos_are_wanted():
-    assert html_to_text(f'<p>Home</p><img src="{PHOTO}" width="320">') == "Home"
-
-
-def test_a_listing_photo_becomes_a_numbered_marker():
-    photos: list[str] = []
-    text = html_to_text(
-        f'<a href="https://streeteasy.com/x"><img src="{PHOTO}" width="320"></a>'
-        "<p>79 Quay St #W608 $6,500</p>",
-        photos,
-    )
-    assert photos == [PHOTO]
-    assert text.startswith("[photo 1] (https://streeteasy.com/x)"), "tied to its link"
-    assert PHOTO not in text, "Claude answers with the number, never the URL"
-
-
-def test_a_photo_keeps_its_alt_text_and_its_entities_are_decoded():
-    photos: list[str] = []
-    text = html_to_text(
-        '<img alt="A House in West Midwood" src="https://x.test/hero?key=1&amp;id=2">', photos
-    )
-    assert photos == ["https://x.test/hero?key=1&id=2"]
-    assert "[photo 1: A House in West Midwood]" in text
-
-
-@pytest.mark.parametrize(
-    "tag",
-    [
-        '<img src="https://t.test/open.gif" width="1" height="1">',      # tracking pixel
-        '<img src="https://cdn.test/bed.png" width="18" height="12">',   # an icon
-        '<img src="https://cdn.test/x.png" height="40">',                # an app badge
-        '<img src="https://ads.test/stripe?cs_email=me@example.com">',  # per-recipient ad
-        '<img src="https://ads.test/stripe?u=me%40example.com">',
-        '<img src="cid:logo@inline">',                                   # not a web URL
-        # Compass's logo: no size attributes, only a CSS cap.
-        '<img src="https://www.compass.com/ucfe-assets/compass_light.png" alt="Compass"'
-        ' style="max-width:224px; max-height:80px; display:block">',
-        '<img src="https://cdn.test/badge.png" style="height:40px">',
-        '<img src="https://library.iterable.com/1555/abc-Logo_1.png" width="142">',
-        '<img src="https://media.test/491e5b05.png" alt="logo" width="238">',
-        "<img>",
-    ],
-)
-def test_things_that_are_never_listing_photos_are_skipped(tag: str):
-    photos: list[str] = []
-    html_to_text(tag, photos)
-    assert photos == []
-
-
-def test_a_listing_photo_with_a_css_size_is_kept():
-    """Compass sizes its real listing photo in CSS too -- and well above the cut-off."""
-    photos: list[str] = []
-    html_to_text(
-        '<img class="listingComponentV2-thumbnail" src="https://www.compass.com/m/0/x/640x480.jpg"'
-        ' style="display:block; width:345px; min-width:99%; min-height:269px">',
-        photos,
-    )
-    assert photos == ["https://www.compass.com/m/0/x/640x480.jpg"]
-
-
-def test_the_same_photo_twice_keeps_one_number():
-    photos: list[str] = []
-    text = html_to_text(f'<img src="{PHOTO}"><img src="{PHOTO}">', photos)
-    assert photos == [PHOTO]
-    assert text.count("[photo 1]") == 2
-
-
-def test_photo_ref_resolves_to_the_url_the_email_had():
-    draft = ListingDraft(street_address="79 Quay St", rent_usd=6500, beds=2, photo_ref=2)
-    listing = to_listing(draft, photos=["https://x.test/logo.png", PHOTO])
-    assert str(listing.photo_url) == PHOTO
-
-
-@pytest.mark.parametrize("ref", [None, 0, 3, -1])
-def test_a_photo_number_the_email_never_had_is_no_photo(ref):
-    draft = ListingDraft(street_address="79 Quay St", rent_usd=6500, beds=2, photo_ref=ref)
-    listing = to_listing(draft, photos=["https://x.test/a.png", PHOTO])
-    assert listing is not None, "a bad photo never costs the listing"
-    assert listing.photo_url is None
-
-
-async def test_the_parser_attaches_each_listings_photo(fake_llm: llm.FakeLLM):
-    html = (
-        '<img src="https://cdn.test/promo.jpg" alt="Spring moving sale" width="300">'
-        f'<a href="https://streeteasy.com/x"><img src="{PHOTO}" width="320"></a>'
-        "<p>79 Quay St #W608 $6,500 2 beds</p>"
-    )
-    seen: list[str] = []
-
-    def answer(user: str) -> AlertDraft:
-        seen.append(user)
-        return AlertDraft(listings=[ListingDraft(
-            street_address="79 Quay St", unit="W608", rent_usd=6500, beds=2, photo_ref=2
-        )])
-
-    fake_llm.put("parse_alert", "default", answer)
-    parsed = await parse_alert(raw_alert(html=html))
-    assert str(parsed.listings[0].photo_url) == PHOTO
-    assert "[photo 2]" in seen[0]
-
-
 # ---------- row validation ----------
 
 
@@ -347,3 +241,35 @@ async def test_the_parser_runs_on_the_configured_model(fake_llm: llm.FakeLLM):
     fake_llm.put("parse_alert", "default", AlertDraft(listings=[]))
     await parse_alert(raw_alert())
     assert fake_llm.calls[0]["module"] == "parse_alert"
+
+
+# ---------- the cover photo ----------
+
+PHOTO = "https://photos.zillowstatic.com/fp/38695eded80753f684d0304b8f1290f7-sc_576_384.png"
+CARD_HTML = (
+    '<img src="https://cdn.test/hero.jpg" width="600" alt="Spring moving sale">'
+    '<a href="https://streeteasy.com/x"><img src="' + PHOTO + '" width="320">'
+    "<p>Rental Unit in Greenpoint 79 Quay Street #W608 $6,500 2 Beds</p></a>"
+)
+
+
+async def test_the_parser_attaches_the_photo_from_the_html(fake_llm: llm.FakeLLM):
+    seen: list[str] = []
+
+    def answer(user: str) -> AlertDraft:
+        seen.append(user)
+        return AlertDraft(listings=[ListingDraft(
+            listing_url="https://streeteasy.com/x",
+            street_address="79 Quay Street", unit="W608", rent_usd=6500, beds=2,
+        )])
+
+    fake_llm.put("parse_alert", "default", answer)
+    parsed = await parse_alert(raw_alert(html=CARD_HTML))
+    assert str(parsed.listings[0].photo_url) == PHOTO
+    # Claude reads exactly what it read before photos existed: no image URLs at all.
+    assert "zillowstatic" not in seen[0] and "hero.jpg" not in seen[0]
+
+
+def test_claude_is_not_asked_for_a_photo():
+    """Its input has no image URLs, so a photo field could only be filled by inventing."""
+    assert "photo_url" not in ListingDraft.model_fields

@@ -12,31 +12,86 @@ from rentsearch.api_models import ListingDetail
 from . import components as ui
 
 
+def _md_text(text: str) -> str:
+    """Text that renders literally inside a markdown link label."""
+    for char in "\\[]*_`":
+        text = text.replace(char, "\\" + char)
+    return text
+
+
+def _other_sites(detail: ListingDetail) -> list[tuple[str, str]]:
+    """(site, url) for every other site the apartment was seen on, each once."""
+    row = detail.row
+    links: list[tuple[str, str]] = []
+    for sighting in detail.enriched.listing.sightings:
+        url = str(sighting.url) if sighting.url else None
+        if not url or url == row.listing_url or any(url == u for _s, u in links):
+            continue
+        links.append((sighting.source.label, url))
+    return links
+
+
+def header(detail: ListingDetail) -> None:
+    """The address -- itself the link to the listing -- and a button nobody can miss.
+
+    Streamlit opens markdown links and link buttons in a new tab, so the dashboard stays
+    where it was.
+    """
+    row = detail.row
+    heading = row.address.split(",")[0] + (f" — {row.unit}" if row.unit else "")
+    if row.listing_url:
+        st.markdown(f"### [{_md_text(heading)} ↗]({row.listing_url})")
+        st.link_button(
+            f"Open the listing on {row.source_label} ↗", row.listing_url,
+            type="primary", width="stretch",
+        )
+    else:
+        st.subheader(heading)
+        st.caption("The alert email had no link to this listing.")
+    others = _other_sites(detail)
+    if others:
+        st.caption(
+            "Also seen on: " + " · ".join(f"[{_md_text(site)} ↗]({url})" for site, url in others)
+        )
+
+
 def render(detail: ListingDetail, compact: bool = False) -> None:
+    """The full research for one listing.
+
+    `compact` is for a side panel beside the map: the same content, stacked to fit a
+    column about a third of the page wide.
+    """
     row, enriched = detail.row, detail.enriched
 
-    heading = row.address.split(",")[0] + (f" — {row.unit}" if row.unit else "")
-    st.subheader(heading)
+    header(detail)
     if row.verdict:
         st.markdown(f"**{row.verdict}**")
 
-    top = st.columns(4)
-    top[0].metric("Rent", f"${row.rent_usd:,}")
-    top[1].metric("Beds", "Studio" if row.beds == 0 else f"{row.beds:g}")
-    top[2].metric(
-        "vs. the area",
-        ui.diff_label(row),
-        help=enriched.comparison.note if enriched.comparison else None,
-    )
-    top[3].metric("Baths", f"{row.baths:g}" if row.baths else "—")
-
-    if row.listing_url:
-        st.markdown(f"[Open the listing]({row.listing_url})")
+    metrics = [
+        ("Rent", f"${row.rent_usd:,}", None),
+        ("Beds", "Studio" if row.beds == 0 else f"{row.beds:g}", None),
+        (
+            "vs. the area",
+            ui.diff_label(row),
+            enriched.comparison.note if enriched.comparison else None,
+        ),
+        ("Baths", f"{row.baths:g}" if row.baths else "—", None),
+    ]
+    per_row = 2 if compact else 4
+    for start in range(0, len(metrics), per_row):
+        columns = st.columns(per_row)
+        for column, (label, value, help_text) in zip(
+            columns, metrics[start : start + per_row], strict=True
+        ):
+            column.metric(label, value, help=help_text)
 
     ui.render_flags(row.flags)
 
     if enriched.report and (enriched.report.pros or enriched.report.cons):
-        pros, cons = st.columns(2)
+        if compact:
+            pros = cons = st.container()
+        else:
+            pros, cons = st.columns(2)
         with pros:
             st.markdown("**Pros**")
             for item in enriched.report.pros:

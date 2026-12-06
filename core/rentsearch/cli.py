@@ -1,4 +1,4 @@
-"""rentsearch run | worker | setup <name> | rescan <id> | doctor | demo-db"""
+"""rentsearch run | worker | setup <name> | rescan <id> | backfill-photos | doctor | demo-db"""
 
 from __future__ import annotations
 
@@ -206,6 +206,19 @@ def cmd_rescan(args: argparse.Namespace) -> int:
     return 0 if summary.status in ("ok", "partial") else 1
 
 
+def cmd_backfill_photos(args: argparse.Namespace) -> int:
+    """Find cover photos for listings stored before photos were kept. Free: no Claude."""
+    import asyncio
+
+    from .orchestrator import backfill_photos
+    from .store import open_store
+
+    with open_store() as store:
+        checked, changed = asyncio.run(backfill_photos(store, refresh=args.refresh))
+    print(f"checked {checked} listing(s); {changed} photo(s) set or changed")
+    return 0
+
+
 def _not_yet(phase: str):
     def run(args: argparse.Namespace) -> int:
         print(f"`rentsearch {args.command}` arrives in {phase}.", file=sys.stderr)
@@ -250,6 +263,14 @@ def build_parser() -> argparse.ArgumentParser:
     dest_rm = dest_sub.add_parser("remove", help="remove a destination")
     dest_rm.add_argument("destination_id", type=int)
     destination.set_defaults(func=cmd_destination)
+
+    photos = sub.add_parser(
+        "backfill-photos", help="give listings stored before photos their cover photo"
+    )
+    photos.add_argument(
+        "--refresh", action="store_true", help="recompute every listing's photo, not just missing ones"
+    )
+    photos.set_defaults(func=cmd_backfill_photos)
 
     rescan = sub.add_parser("rescan", help="re-run scans for a listing, ignoring caches")
     rescan.add_argument("listing_id")

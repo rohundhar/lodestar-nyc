@@ -29,12 +29,15 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, TypeVar
 
+from pydantic import HttpUrl, TypeAdapter
+
 from . import llm
 from .config import load_config
 from .geo.geocode import geocode
 from .ingest.dedupe import merge
 from .ingest.gmail_imap import Connect, fetch_alerts
 from .ingest.parse_alert import parse_alert
+from .ingest.photos import cover_photo
 from .models import (
     Destination,
     EnrichedListing,
@@ -58,6 +61,7 @@ from .scans.environment import environment_scan, subway_places
 from .store import Store, open_store
 
 log = logging.getLogger(__name__)
+_HTTP_URL = TypeAdapter(HttpUrl)
 
 T = TypeVar("T")
 
@@ -348,6 +352,69 @@ async def backfill_subway(
     destinations = store.destinations()
     refreshed = await refresh_reports(affected, destinations, store, on_progress=on_progress)
     return len(filled), refreshed
+
+
+async def backfill_photos(
+    store: Store, refresh: bool = False, on_progress: ProgressHook | None = None
+) -> tuple[int, int]:
+    """Give listings stored before photos were kept the cover photo from their alert.
+
+    Free and deterministic: alert bodies are stored, and each listing's sightings hold
+    the link the parser took for it, so photos.cover_photo can find the photo without
+    calling Claude. Nothing is re-scanned, no sighting is added and last_seen does not
+    move -- those would misreport when the apartment was actually seen.
+
+    `refresh` recomputes every listing's photo rather than only the missing ones, for
+    after the matching rule changes.
+
+    Returns (listings checked, listings whose photo changed).
+    """
+    report = on_progress or _noop
+    listings = [l for l in store.all_listings() if refresh or l.details.photo_url is None]
+    if not listings:
+        return 0, 0
+    alerts = store.parsed_alerts()
+    report(Progress("Finding photos in stored alerts", 0, len(alerts)))
+
+    # Alerts outer and newest first: the freshest photo wins, and each email's HTML is
+    # parsed once rather than once per listing.
+    found: dict[str, str] = {}
+    for index, alert in enumerate(reversed(alerts), start=1):
+        for listing in listings:
+            if listing.listing_id in found:
+                continue
+            photo = cover_photo(
+                alert.get("html"),
+                listing_urls=[
+                    str(url)
+                    for url in (listing.details.listing_url, *(s.url for s in listing.sightings))
+                    if url
+                ],
+                street_address=listing.details.street_address,
+                unit=listing.details.unit,
+            )
+            if photo:
+                found[listing.listing_id] = photo
+        report(Progress("Finding photos in stored alerts", index, len(alerts)))
+
+    changed = 0
+    for listing in listings:
+        photo = found.get(listing.listing_id)
+        current = str(listing.details.photo_url) if listing.details.photo_url else None
+        if photo == current or (photo is None and not refresh):
+            continue
+        url = _HTTP_URL.validate_python(photo) if photo else None
+        enriched = store.get_enriched(listing.listing_id)
+        if enriched is not None:
+            # The enriched blob holds its own copy of the listing, which the dashboard
+            # reads. save_enriched also rewrites the listings row from that copy, so the
+            # live listing is saved after it, not before.
+            enriched.listing.details.photo_url = url
+            store.save_enriched(enriched)
+        listing.details.photo_url = url
+        store.save_listing(listing)
+        changed += 1
+    return len(listings), changed
 
 
 async def backfill_building_data(

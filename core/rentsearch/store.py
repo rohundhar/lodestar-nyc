@@ -258,6 +258,14 @@ class Store:
         ).fetchall()
         return [dict(r) for r in rows]
 
+    def parsed_alerts(self) -> list[dict[str, Any]]:
+        """Alerts that parsed into at least one listing, oldest first, bodies included."""
+        rows = self.db.execute(
+            "SELECT * FROM alerts WHERE parse_status='ok' AND listing_count > 0"
+            " ORDER BY received_at"
+        ).fetchall()
+        return [dict(r) for r in rows]
+
     # ---------- building keys ----------
 
     def resolve_building_key(self, location: Location) -> str:

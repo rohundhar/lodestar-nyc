@@ -95,6 +95,7 @@ def _listing(
     days_ago: int = 0,
     baths: float = 1,
     sqft: int | None = None,
+    photo: bool = True,
 ) -> Listing:
     seen = NOW - timedelta(days=days_ago)
     return Listing(
@@ -111,6 +112,9 @@ def _listing(
             sqft=sqft,
             no_fee=beds >= 2,
             available_on=date(2027, 1, 15),
+            # A placeholder host, so the dashboard's photo slot has something to show
+            # without real alert mail. Real photo_urls point at the listing site's CDN.
+            photo_url=f"https://picsum.photos/seed/{listing_id}/576/384" if photo else None,
         ),
         location=Location(
             lat=lat,
@@ -399,7 +403,7 @@ def _seed_listings(store: Store, run_id: str, work: Destination, gym: Destinatio
     # 4. THE EMPTY STATE: every static dataset missing, as the real database looks today.
     listing = _listing("wh-5f", "1021800021", "601 W 174th St", "5F", 2250, 1,
                        "Washington Heights", 40.8450, -73.9390, bbl="1021800021",
-                       sources=(CORCORAN,), days_ago=3)
+                       sources=(CORCORAN,), days_ago=3, photo=False)
     _save(store, EnrichedListing(
         listing=listing,
         building=BuildingScan(

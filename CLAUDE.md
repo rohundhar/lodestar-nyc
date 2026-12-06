@@ -56,6 +56,7 @@ make demo-db      # seed data/demo.db: 8 listings, no API keys needed
 
 `./rentsearch <command>` is the same CLI with arguments:
 `doctor [--offline]`, `run [--direct]`, `worker [--fake|--once]`, `rescan <id>`,
+`backfill-photos [--refresh]`,
 `destination add|list|remove`, `demo-db`, `setup <name>`.
 
 ## Conventions

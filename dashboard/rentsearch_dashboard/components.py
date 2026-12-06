@@ -99,18 +99,20 @@ def category_legend(categories, counts: dict[str, int] | None = None) -> None:
     items = [c for c in categories if counts.get(c, 1)]
     if not items:
         return
-    columns = st.columns(len(items))
-    for column, category in zip(columns, items, strict=True):
+    # One wrapping line rather than a column each, so it fits beside a side panel too.
+    entries = []
+    for category in items:
         count = counts.get(category)
         suffix = f" ({count})" if count else ""
-        column.markdown(
+        entries.append(
+            f"<span style='display:inline-block;margin:0 16px 4px 0;white-space:nowrap'>"
             f"<span style='display:inline-block;width:11px;height:11px;border-radius:50%;"
             f"background:{rgb_css(category)};margin-right:6px;"
             f"vertical-align:middle'></span>"
             f"{CATEGORY_GLYPH.get(category, '')} {CATEGORY_LABEL.get(category, category)}"
-            f"{suffix}",
-            unsafe_allow_html=True,
+            f"{suffix}</span>"
         )
+    st.markdown("".join(entries), unsafe_allow_html=True)
 
 
 @st.cache_data(ttl=10)

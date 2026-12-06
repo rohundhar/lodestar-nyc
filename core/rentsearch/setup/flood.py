@@ -82,6 +82,11 @@ SOURCES = (EFFECTIVE_2007, PRELIMINARY_2015)
 # truncated download without sitting right underneath a legitimate one.
 MIN_EXPECTED_POLYGONS = 250
 
+# A page of this layer is a thousand polygons with full geometry -- megabytes of JSON --
+# and FEMA's preliminary service is noticeably slower than the public one. The default
+# 20 s is tuned for small API replies and times out here under load.
+QUERY_TIMEOUT_S = 120.0
+
 
 class LayerInfo(BaseModel):
     layer_id: int
@@ -92,7 +97,7 @@ class LayerInfo(BaseModel):
 
 async def find_layer(source: FloodSource) -> LayerInfo:
     """Locate the layer by name. FEMA renumbers layers, so the id is never assumed."""
-    service = await get_json(source.service, params={"f": "json"})
+    service = await get_json(source.service, params={"f": "json"}, timeout=60.0)
     wanted = source.layer_name.strip().lower()
     match = next(
         (
@@ -109,7 +114,9 @@ async def find_layer(source: FloodSource) -> LayerInfo:
             f"it offers: {available}"
         )
 
-    details = await get_json(f"{source.service}/{match['id']}", params={"f": "json"})
+    details = await get_json(
+        f"{source.service}/{match['id']}", params={"f": "json"}, timeout=60.0
+    )
     return LayerInfo(
         layer_id=int(match["id"]),
         name=str(details.get("name") or match["name"]),
@@ -132,6 +139,7 @@ async def fetch_zones(source: FloodSource, layer: LayerInfo, ctx=None) -> list[d
     while True:
         payload = await get_json(
             url,
+            timeout=QUERY_TIMEOUT_S,
             params={
                 "geometry": NYC_ENVELOPE,
                 "geometryType": "esriGeometryEnvelope",

@@ -139,6 +139,14 @@ def test_a_site_that_omits_the_unit_does_not_erase_it(store: Store):
     assert merged[0].details.unit == "4B"
 
 
+def test_a_site_that_omits_the_photo_does_not_erase_it(store: Store):
+    photo = "https://photos.zillowstatic.com/fp/abc-sc_576_384.png"
+    with_photo = ParsedListing(**listing().model_dump(exclude={"photo_url"}), photo_url=photo)
+    merge([(with_photo, sample_location(), sample_source())], store)
+    merged = merge([(listing(), sample_location(), unknown_source())], store)
+    assert str(merged[0].details.photo_url) == photo
+
+
 def test_merge_persists_every_listing(store: Store):
     merge(
         [

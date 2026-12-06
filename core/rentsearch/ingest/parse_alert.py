@@ -8,6 +8,9 @@ redesigns them without notice. Claude reads the text; code validates every field
 # so a single malformed row would raise and lose the whole email -- including the good
 # rows beside it. The spec's own rule is "rows missing an address or rent are dropped and
 # logged", which is only possible if the rows arrive in a shape that permits a bad one.
+
+Each listing's cover photo is found afterwards, by code, from the HTML: see photos.py
+for why Claude never sees the images.
 """
 
 from __future__ import annotations
@@ -17,15 +20,17 @@ import logging
 import re
 from datetime import date, datetime
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, HttpUrl, TypeAdapter, ValidationError
 
 from ..config import load_config
 from ..llm import structured
 from ..models import ParsedAlert, ParsedListing, RawAlert
+from .photos import cover_photo
 
 log = logging.getLogger(__name__)
 
 MAX_CHARS = 30_000
+_HTTP_URL = TypeAdapter(HttpUrl)
 
 SYSTEM = """\
 You read apartment-listing alert emails from NYC rental sites and extract the listings.
@@ -65,7 +70,8 @@ class ListingDraft(BaseModel):
     sqft: int | None = None
     no_fee: bool | None = None
     available_on: str | None = None
-    photo_url: str | None = None
+    # No photo field: the photo comes from the HTML by code (photos.py). Claude reads the
+    # text, which has no image URLs, so anything it put here would be invented.
 
 
 class AlertDraft(BaseModel):
@@ -165,7 +171,6 @@ def to_listing(draft: ListingDraft, context: str = "") -> ParsedListing | None:
             sqft=draft.sqft,
             no_fee=draft.no_fee,
             available_on=_coerce_date(draft.available_on),
-            photo_url=_clean_url(draft.photo_url),
         )
     except (ValidationError, TypeError, ValueError) as exc:
         log.warning("dropped an invalid parsed row from %s: %s", context or "an alert", exc)
@@ -189,4 +194,22 @@ async def parse_alert(alert: RawAlert) -> ParsedAlert:
 
     context = f"{alert.source.label} <{alert.message_id}>"
     listings = [row for row in (to_listing(d, context) for d in draft.listings) if row]
+    for listing in listings:
+        _attach_photo(listing, alert.html, context)
     return ParsedAlert(listings=listings)
+
+
+def _attach_photo(listing: ParsedListing, html: str | None, context: str) -> None:
+    """Set the cover photo when the email has one. A bad one costs the photo, never the row."""
+    photo = cover_photo(
+        html,
+        listing_urls=[str(listing.listing_url) if listing.listing_url else None],
+        street_address=listing.street_address,
+        unit=listing.unit,
+    )
+    if not photo:
+        return
+    try:
+        listing.photo_url = _HTTP_URL.validate_python(photo)
+    except ValidationError:
+        log.info("ignored an unusable photo URL from %s: %r", context, photo)

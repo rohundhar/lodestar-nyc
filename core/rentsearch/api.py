@@ -113,6 +113,7 @@ def _to_row(enriched: EnrichedListing) -> ListingRow:
         sqft=listing.details.sqft,
         no_fee=listing.details.no_fee,
         listing_url=str(listing.details.listing_url) if listing.details.listing_url else None,
+        photo_url=str(listing.details.photo_url) if listing.details.photo_url else None,
         diff_pct=comparison.diff_pct if comparison else None,
         diff_usd=comparison.diff_usd if comparison else None,
         area_rent_usd=comparison.area_rent_usd if comparison else None,
