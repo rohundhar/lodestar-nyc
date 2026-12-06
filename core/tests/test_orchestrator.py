@@ -1,8 +1,8 @@
 """The whole pipeline against fakes -- the spec's phase-7 pass bar.
 
-Two alerts carrying five listings, of which one is the same apartment advertised on two
-sites and two are different units in one building, give four listings over three
-buildings. A second run must add nothing.
+Five alerts -- one listing each, three from one site and two from another -- of which
+one is the same apartment advertised on two sites and two are different units in one
+building, give four listings over three buildings. A second run must add nothing.
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ BUILDINGS = {
     },
 }
 
-# ---- the five listings across two alerts ----
+# ---- the five listings, one alert each, across two sites ----
 STREETEASY_ROWS = [
     ("305 W 98th St", "4B", 3400, 1.0),
     ("305 W 98th St", "7C", 4100, 2.0),   # a second unit in the same building
@@ -75,29 +75,43 @@ def _offline(monkeypatch: pytest.MonkeyPatch):
     yield
 
 
-def alert_bytes(message_id: str, sender: str, rows: list[tuple]) -> bytes:
+def _row_line(row: tuple) -> str:
+    addr, unit, rent, beds = row
+    return f"{addr} #{unit} ${rent:,} {beds} bed"
+
+
+def alert_bytes(message_id: str, sender: str, row: tuple) -> bytes:
+    """An alert about one apartment, as every alert is (see parse_alert.py)."""
+    addr, unit, _, _ = row
     msg = EmailMessage()
     msg["Message-ID"] = message_id
     msg["From"] = sender
-    msg["Subject"] = "New listings"
+    msg["Subject"] = f"New listing: {addr} #{unit}"
     msg["Date"] = "Tue, 01 Dec 2026 06:00:00 -0500"
-    body = "\n".join(f"{addr} #{unit} ${rent:,} {beds} bed" for addr, unit, rent, beds in rows)
-    msg.set_content(body)
+    msg.set_content(_row_line(row))
     return msg.as_bytes()
+
+
+def site_alerts(site: str, sender: str, rows: list[tuple]) -> list[bytes]:
+    return [alert_bytes(f"<{site}-{i}@{site}.com>", sender, row) for i, row in enumerate(rows)]
+
+
+def draft_for(user: str, rows: list[tuple] | None = None) -> AlertDraft:
+    """The FakeLLM's answer: the one row whose line is in the email."""
+    for addr, unit, rent, beds in rows or STREETEASY_ROWS + CORCORAN_ROWS:
+        if _row_line((addr, unit, rent, beds)) in user:
+            return AlertDraft(
+                listing=ListingDraft(street_address=addr, unit=unit, rent_usd=rent, beds=beds)
+            )
+    return AlertDraft()
 
 
 @pytest.fixture
 def mailbox() -> FakeIMAP:
     return FakeIMAP(
         {
-            "INBOX": [
-                alert_bytes("<se-1@streeteasy.com>", "StreetEasy <a@streeteasy.com>",
-                            STREETEASY_ROWS)
-            ],
-            "RentSearch": [
-                alert_bytes("<corc-1@corcoran.com>", "Corcoran <a@corcoran.com>",
-                            CORCORAN_ROWS)
-            ],
+            "INBOX": site_alerts("streeteasy", "StreetEasy <a@streeteasy.com>", STREETEASY_ROWS),
+            "RentSearch": site_alerts("corcoran", "Corcoran <a@corcoran.com>", CORCORAN_ROWS),
         }
     )
 
@@ -210,16 +224,7 @@ def mock_http() -> None:
 
 
 def mock_llm(fake: llm.FakeLLM) -> None:
-    def parse(user: str) -> AlertDraft:
-        rows = CORCORAN_ROWS if "1 Wall St" in user else STREETEASY_ROWS
-        return AlertDraft(
-            listings=[
-                ListingDraft(street_address=addr, unit=unit, rent_usd=rent, beds=beds)
-                for addr, unit, rent, beds in rows
-            ]
-        )
-
-    fake.put("parse_alert", "default", parse)
+    fake.put("parse_alert", "default", draft_for)
     fake.put(
         "environment_agent",
         "default",
@@ -287,7 +292,7 @@ async def test_five_listings_become_four_over_three_buildings(
     mock_http()
     summary = await run(store=store, connect=lambda: mailbox)
 
-    assert summary.counts["alerts"] == 2
+    assert summary.counts["alerts"] == 5
     assert summary.counts["parsed_listings"] == 5
     assert summary.counts["geocoded"] == 5
     assert summary.counts["listings"] == 4, "the cross-site duplicate merged"
@@ -328,7 +333,7 @@ async def test_a_second_run_adds_nothing(store: Store, mailbox: FakeIMAP, pipeli
     second = await run(store=store, connect=lambda: mailbox)
 
     assert first.counts["listings"] == 4
-    assert second.counts["alerts"] == 0, "both alerts were already processed"
+    assert second.counts["alerts"] == 0, "every alert was already processed"
     assert second.counts["listings"] == 0
     assert second.counts["scanned"] == 0
     assert len(store.all_listings()) == 4
@@ -409,18 +414,13 @@ async def test_one_failed_parse_does_not_lose_the_other_alert(
     def parse(user: str):
         if "1 Wall St" in user:
             raise RuntimeError("the model is confused")
-        return AlertDraft(
-            listings=[
-                ListingDraft(street_address=addr, unit=unit, rent_usd=rent, beds=beds)
-                for addr, unit, rent, beds in STREETEASY_ROWS
-            ]
-        )
+        return draft_for(user)
 
     fake_llm.put("parse_alert", "default", parse)
     summary = await run(store=store, connect=lambda: mailbox)
 
     assert summary.status == "partial"
-    assert summary.counts["parsed_listings"] == 3, "the good alert still produced listings"
+    assert summary.counts["parsed_listings"] == 4, "the good alerts still produced listings"
     assert any("parse failed" in e for e in summary.errors)
 
 
@@ -434,25 +434,19 @@ async def test_a_failed_parse_is_retried_on_the_next_run(
     attempts: list[str] = []
 
     def flaky(user: str):
-        rows = CORCORAN_ROWS if "1 Wall St" in user else STREETEASY_ROWS
         if "1 Wall St" in user and "corcoran" not in str(attempts):
             attempts.append("corcoran")
             raise RuntimeError("transient")
-        return AlertDraft(
-            listings=[
-                ListingDraft(street_address=addr, unit=unit, rent_usd=rent, beds=beds)
-                for addr, unit, rent, beds in rows
-            ]
-        )
+        return draft_for(user)
 
     fake_llm.put("parse_alert", "default", flaky)
 
     first = await run(store=store, connect=lambda: mailbox)
-    assert first.counts["parsed_listings"] == 3
+    assert first.counts["parsed_listings"] == 4
 
     second = await run(store=store, connect=lambda: mailbox)
     assert second.counts["alerts"] == 1, "the failed alert came back for another try"
-    assert second.counts["parsed_listings"] == 2
+    assert second.counts["parsed_listings"] == 1
     assert len(store.all_listings()) == 4
 
 
@@ -462,19 +456,9 @@ async def test_an_unusable_address_is_counted_not_silently_dropped(
 ):
     mock_llm(fake_llm)
     mock_http()
-    fake_llm.put(
-        "parse_alert",
-        "default",
-        AlertDraft(
-            listings=[
-                ListingDraft(street_address="305 W 98th St", unit="4B", rent_usd=3400, beds=1),
-                ListingDraft(street_address="99 Nowhere Rd", unit="1", rent_usd=1000, beds=1),
-            ]
-        ),
-    )
-    mailbox = FakeIMAP(
-        {"INBOX": [alert_bytes("<x@streeteasy.com>", "S <a@streeteasy.com>", STREETEASY_ROWS)]}
-    )
+    rows = [("305 W 98th St", "4B", 3400, 1.0), ("99 Nowhere Rd", "1", 1000, 1.0)]
+    fake_llm.put("parse_alert", "default", lambda user: draft_for(user, rows))
+    mailbox = FakeIMAP({"INBOX": site_alerts("streeteasy", "S <a@streeteasy.com>", rows)})
     summary = await run(store=store, connect=lambda: mailbox)
 
     assert summary.counts["parsed_listings"] == 2

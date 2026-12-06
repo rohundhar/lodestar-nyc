@@ -89,7 +89,7 @@ class RawAlert(BaseModel):
 
 
 class ParsedListing(BaseModel):
-    """Claude's output; one alert may hold many."""
+    """Claude's output: the one listing an alert is about."""
 
     listing_url: HttpUrl | None = None
     street_address: str                  # "305 W 98th St" (no unit)
@@ -106,7 +106,9 @@ class ParsedListing(BaseModel):
 
 
 class ParsedAlert(BaseModel):
-    listings: list[ParsedListing] = []   # empty when the email holds no listings
+    # One listing per email at most: the one the email is about, never its "you might
+    # also like" extras. Each listing costs a full scan, so a second row is refused.
+    listings: list[ParsedListing] = Field(default_factory=list, max_length=1)
 
 
 class Location(BaseModel):

@@ -14,10 +14,12 @@ import logging
 from datetime import date, datetime
 
 import pytest
+from pydantic import ValidationError
 
 from rentsearch import llm
 from rentsearch.ingest.parse_alert import (
     MAX_CHARS,
+    SYSTEM,
     AlertDraft,
     ListingDraft,
     alert_text,
@@ -25,7 +27,7 @@ from rentsearch.ingest.parse_alert import (
     parse_alert,
     to_listing,
 )
-from rentsearch.models import NYC_TZ, RawAlert
+from rentsearch.models import NYC_TZ, ParsedAlert, ParsedListing, RawAlert
 from tests.conftest import sample_source
 
 STREETEASY_HTML = """
@@ -182,52 +184,57 @@ def test_a_non_http_url_is_discarded_rather_than_stored(url):
 # ---------- the Claude call ----------
 
 
-async def test_every_listing_in_the_email_is_returned(fake_llm: llm.FakeLLM):
+async def test_the_one_listing_the_email_is_about_is_returned(fake_llm: llm.FakeLLM):
     fake_llm.put(
         "parse_alert",
         "default",
         AlertDraft(
-            listings=[
-                ListingDraft(
-                    listing_url="https://streeteasy.com/building/305-w-98/4b",
-                    street_address="305 W 98th St", unit="4B", rent_usd=3400, beds=1, baths=1,
-                ),
-                ListingDraft(
-                    listing_url="https://streeteasy.com/building/120-w-97/12c",
-                    street_address="120 W 97th St", unit="12C", rent_usd=4100, beds=2, baths=1,
-                ),
-            ]
+            listing=ListingDraft(
+                listing_url="https://streeteasy.com/building/305-w-98/4b",
+                street_address="305 W 98th St", unit="4B", rent_usd=3400, beds=1, baths=1,
+            )
         ),
     )
     parsed = await parse_alert(raw_alert())
     assert [(l.street_address, l.unit, l.rent_usd, l.beds) for l in parsed.listings] == [
         ("305 W 98th St", "4B", 3400, 1.0),
-        ("120 W 97th St", "12C", 4100, 2.0),
     ]
 
 
+def test_claude_cannot_return_more_than_one_listing():
+    """The limit is in the output schema, so no email layout can produce a second row."""
+    assert set(AlertDraft.model_fields) == {"listing"}
+    with pytest.raises(ValidationError):
+        AlertDraft.model_validate({"listing": [{"street_address": "a"}, {"street_address": "b"}]})
+
+
+def test_a_parsed_alert_refuses_a_second_listing():
+    one = ParsedListing(street_address="305 W 98th St", rent_usd=3400, beds=1)
+    two = ParsedListing(street_address="1 Wall St", rent_usd=9500, beds=1)
+    with pytest.raises(ValidationError):
+        ParsedAlert(listings=[one, two])
+
+
+def test_the_prompt_names_the_subject_and_rejects_recommendation_blocks():
+    assert "subject" in SYSTEM.lower()
+    assert "never more" in SYSTEM
+    assert "you should also look at" in SYSTEM
+
+
 async def test_a_non_alert_email_returns_no_listings(fake_llm: llm.FakeLLM):
-    fake_llm.put("parse_alert", "default", AlertDraft(listings=[]))
+    fake_llm.put("parse_alert", "default", AlertDraft(listing=None))
     parsed = await parse_alert(raw_alert(html="<p>Your receipt from the laundromat</p>"))
     assert parsed.listings == []
 
 
-async def test_a_bad_row_does_not_lose_the_good_rows_beside_it(fake_llm: llm.FakeLLM, caplog):
-    """# SPEC: with ParsedAlert as the output type, this email would raise and be lost."""
+async def test_an_incomplete_listing_is_dropped_and_logged(fake_llm: llm.FakeLLM, caplog):
+    """# SPEC: with ParsedAlert as the output type, this email would raise mid-validation."""
     fake_llm.put(
-        "parse_alert",
-        "default",
-        AlertDraft(
-            listings=[
-                ListingDraft(street_address="305 W 98th St", rent_usd=3400, beds=1),
-                ListingDraft(street_address="No rent given", beds=1),
-                ListingDraft(street_address="120 W 97th St", rent_usd=4100, beds=2),
-            ]
-        ),
+        "parse_alert", "default", AlertDraft(listing=ListingDraft(street_address="X", beds=1))
     )
     with caplog.at_level(logging.WARNING):
         parsed = await parse_alert(raw_alert())
-    assert [l.street_address for l in parsed.listings] == ["305 W 98th St", "120 W 97th St"]
+    assert parsed.listings == []
     assert "missing rent" in caplog.text
 
 
@@ -238,7 +245,7 @@ async def test_an_empty_body_never_reaches_claude(fake_llm: llm.FakeLLM):
 
 
 async def test_the_parser_runs_on_the_configured_model(fake_llm: llm.FakeLLM):
-    fake_llm.put("parse_alert", "default", AlertDraft(listings=[]))
+    fake_llm.put("parse_alert", "default", AlertDraft())
     await parse_alert(raw_alert())
     assert fake_llm.calls[0]["module"] == "parse_alert"
 
@@ -258,10 +265,10 @@ async def test_the_parser_attaches_the_photo_from_the_html(fake_llm: llm.FakeLLM
 
     def answer(user: str) -> AlertDraft:
         seen.append(user)
-        return AlertDraft(listings=[ListingDraft(
+        return AlertDraft(listing=ListingDraft(
             listing_url="https://streeteasy.com/x",
             street_address="79 Quay Street", unit="W608", rent_usd=6500, beds=2,
-        )])
+        ))
 
     fake_llm.put("parse_alert", "default", answer)
     parsed = await parse_alert(raw_alert(html=CARD_HTML))

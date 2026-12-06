@@ -247,7 +247,7 @@ def build(path: Path | None = None) -> tuple[Path, int]:
         run = store.start_run()
         _seed_listings(store, run.run_id, work, gym)
         run.counts = {
-            "alerts": 3, "parsed_listings": 9, "geocoded": 9, "listings": 8,
+            "alerts": 9, "parsed_listings": 9, "geocoded": 9, "listings": 8,
             "scanned": 8, "scan_errors": 4,
         }
         run.errors = [
