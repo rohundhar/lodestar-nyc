@@ -13,6 +13,8 @@ for why that is not a stylistic choice.
 
 from __future__ import annotations
 
+import html
+
 import pydeck
 import streamlit as st
 from rentsearch import api
@@ -35,6 +37,18 @@ BANDS = {
     "unknown": ((140, 140, 148), "No comparison"),
 }
 FLOOD_IN_ZONE = ("both_maps", "effective_only", "preliminary_only")
+
+# Every layer shares ONE tooltip template, and Streamlit leaves a `{field}` the hovered
+# object lacks in place as literal text. So every point -- apartment or pin -- carries
+# exactly these keys, already worded for its own kind; unused lines are "" and collapse.
+TOOLTIP_KEYS = ("tip_title", "tip_sub", "tip_1", "tip_2", "tip_3", "tip_4")
+
+
+def _tooltip(title: str, sub: str = "", *lines: str) -> dict[str, str]:
+    """The tooltip fields for one point. Values land in innerHTML, so they are escaped."""
+    values = [title, sub, *lines][: len(TOOLTIP_KEYS)]
+    values += [""] * (len(TOOLTIP_KEYS) - len(values))
+    return {key: html.escape(value) for key, value in zip(TOOLTIP_KEYS, values, strict=True)}
 
 
 def _band(row: ListingRow) -> str:
@@ -101,19 +115,23 @@ def _apartment_points(rows: list[ListingRow], selected: str | None) -> list[dict
             "colour": [*colour, 235 if is_selected or selected is None else 70],
             "radius": 150 if is_selected else 60,
             "line_colour": [255, 255, 255, 255] if is_selected else [255, 255, 255, 120],
-            "address": row.address.split(",")[0] + (f" #{row.unit}" if row.unit else ""),
-            "rent": f"${row.rent_usd:,}",
-            "beds": "Studio" if row.beds == 0 else f"{row.beds:g} bed",
-            "neighborhood": row.neighborhood or "—",
-            "vs_area": ui.diff_label(row),
-            "flood": ui.flood_label(row.flood_status, row.flood_distance_m),
-            "subway": (
-                f"{row.nearest_subway} · {row.subway_walk_min} min"
-                if row.nearest_subway and row.subway_walk_min is not None else "—"
+            **_tooltip(
+                row.address.split(",")[0] + (f" #{row.unit}" if row.unit else ""),
+                f"${row.rent_usd:,} · " + ("Studio" if row.beds == 0 else f"{row.beds:g} bed"),
+                row.neighborhood or "—",
+                f"{ui.diff_label(row)} vs. area",
+                f"Flood: {ui.flood_label(row.flood_status, row.flood_distance_m)}",
+                "Subway: " + (
+                    f"{row.nearest_subway} · {row.subway_walk_min} min"
+                    if row.nearest_subway and row.subway_walk_min is not None else "—"
+                ),
             ),
-            "verdict": row.verdict or "",
         })
     return points
+
+
+# The legend's plural "Your destinations" reads wrong on a single pin.
+PIN_KIND_LABEL = {"destination": "Your destination"}
 
 
 def _pin_points(listing_map) -> list[dict]:
@@ -127,10 +145,12 @@ def _pin_points(listing_map) -> list[dict]:
             "lng": pin.lng,
             "colour": [*colour, 230],
             "glyph": ui.CATEGORY_GLYPH.get(pin.kind, "•"),
-            "name": pin.name,
-            "kind": ui.CATEGORY_LABEL.get(pin.kind, pin.kind),
-            "detail": pin.detail,
-            "lines": "/".join(pin.lines) if pin.lines else "",
+            **_tooltip(
+                pin.name,
+                PIN_KIND_LABEL.get(pin.kind) or ui.CATEGORY_LABEL.get(pin.kind, pin.kind),
+                f"{'/'.join(pin.lines)} trains" if pin.lines else "",
+                pin.detail,
+            ),
             # A destination is a place in its own right, not a corner shop.
             "radius": 110 if pin.kind == "destination" else 55,
         })
@@ -198,13 +218,12 @@ def _deck(
         map_style=None,  # follows the Streamlit theme, so it works light and dark
         tooltip={
             "html": (
-                "<b>{address}{name}</b><br/>"
-                "<span>{rent}{detail}</span>"
-                "<div>{beds}{kind}</div>"
-                "<div>{neighborhood}</div>"
-                "<div>{vs_area} vs. area</div>"
-                "<div>Flood: {flood}</div>"
-                "<div>Subway: {subway}</div>"
+                "<b>{tip_title}</b>"
+                "<div style='opacity:.75'>{tip_sub}</div>"
+                "<div>{tip_1}</div>"
+                "<div>{tip_2}</div>"
+                "<div>{tip_3}</div>"
+                "<div>{tip_4}</div>"
             ),
             "style": {
                 "backgroundColor": "#1f2430", "color": "white",
