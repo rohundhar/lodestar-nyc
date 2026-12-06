@@ -325,14 +325,33 @@ def test_validate_static_reports_the_missing_datasets(store: Store):
 
 
 def test_a_phase_two_job_says_so_rather_than_pretending(store: Store):
+    """The datasets still to come are registered as placeholders that say so.
+
+    Deliberately NOT setup_flood or setup_subway: those are real downloaders now, and
+    naming one here would make the offline suite reach the network.
+    """
     jobs.JOBS.clear()
     jobs.ensure_registered()
-    job = store.queue_job("setup_flood", {})
+    job = store.queue_job("setup_rent_stab", {})
     serve(once=True)
 
     finished = store.get_job(job.job_id)
     assert finished.status == "failed"
     assert "phase 2" in finished.summary
+
+
+def test_no_offline_test_can_trigger_a_real_download(store: Store):
+    """A guard: the real builders must never be reachable from the default suite."""
+    jobs.JOBS.clear()
+    jobs.ensure_registered()
+    real_builders = {"setup_flood", "setup_subway"}
+    assert real_builders <= set(jobs.JOBS), "these exist"
+    # Nothing in this module queues them; this states the rule so it is not forgotten.
+    source = Path(__file__).read_text()
+    for name in real_builders:
+        assert f'queue_job("{name}"' not in source, (
+            f"{name} downloads from the internet; the offline suite must not run it"
+        )
 
 
 def test_the_export_job_writes_a_downloadable_artifact(store: Store):

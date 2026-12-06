@@ -307,6 +307,63 @@ def _setup_subway(_params: NoParams, ctx: JobContext) -> JobResult:
     )
 
 
+def _setup_flood(_params: NoParams, ctx: JobContext) -> JobResult:
+    import asyncio
+
+    from .setup.flood import SOURCES, build
+    from .setup.install import ContractFailed
+
+    try:
+        results = asyncio.run(build(ctx))
+    except ContractFailed as exc:
+        for problem in exc.problems[:10]:
+            ctx.log(problem, "error")
+        return JobResult(
+            status="failed",
+            summary=f"{exc.name} failed its contract; the previous map was left alone",
+        )
+    except Exception as exc:  # noqa: BLE001
+        ctx.log(str(exc), "error")
+        return JobResult(status="failed", summary=str(exc)[:200])
+
+    built = ", ".join(r.name for r in results)
+    if len(results) < len(SOURCES):
+        ctx.log("one map failed; see above", "warn")
+        return JobResult(
+            status="failed",
+            summary=f"only {len(results)} of {len(SOURCES)} maps built ({built})",
+        )
+
+    ctx.log("run 'Fill in building data' next to put it on the listings")
+    return JobResult(
+        summary=(
+            f"both flood maps built ({built}). Run 'Fill in building data' to add them "
+            f"to the listings you already have."
+        ),
+    )
+
+
+def _backfill_building(_params: NoParams, ctx: JobContext) -> JobResult:
+    """Add flood and stabilization data to listings scanned before those files existed."""
+    import asyncio
+
+    from .orchestrator import backfill_building_data
+    from .store import open_store
+
+    async def work() -> tuple[int, int]:
+        with open_store() as store:
+            return await backfill_building_data(
+                store, on_progress=getattr(ctx, "on_progress", None)
+            )
+
+    updated, refreshed = asyncio.run(work())
+    if not updated:
+        return JobResult(summary="nothing to fill in")
+    return JobResult(
+        summary=f"{updated} building(s) updated; {refreshed} listing(s) rewritten"
+    )
+
+
 def _backfill_subway(_params: NoParams, ctx: JobContext) -> JobResult:
     """Add subway data to listings that were scanned before the station list existed."""
     import asyncio
@@ -371,6 +428,15 @@ def ensure_registered() -> None:
         params_model=NoParams, run=_backfill_commutes,
     ))
     register(JobSpec(
+        name="backfill_building", title="Fill in building data",
+        description=(
+            "Recomputes flood zones and rent stabilization for listings researched "
+            "before those datasets existed. Reads local files only -- no API calls, so "
+            "it costs nothing."
+        ),
+        params_model=NoParams, run=_backfill_building,
+    ))
+    register(JobSpec(
         name="backfill_subway", title="Fill in subway data",
         description=(
             "Adds subway stations and walking times to listings that were researched "
@@ -402,9 +468,13 @@ def ensure_registered() -> None:
 
     # Phase 2. Registered so the Admin page is complete; each says so in its description.
     register(JobSpec(
-        name="setup_flood", title="Build the flood maps (phase 2)",
-        description="NOT BUILT YET. Downloads FEMA's 2007 effective and 2015 preliminary maps.",
-        params_model=NoParams, run=_phase_two("setup_flood"),
+        name="setup_flood", title="Build the flood maps",
+        description=(
+            "Downloads both FEMA flood maps for NYC -- the effective map that sets "
+            "insurance requirements, and the preliminary one the building code follows. "
+            "No API key needed. Afterwards, run 'Fill in building data'."
+        ),
+        params_model=NoParams, run=_setup_flood,
     ))
     register(JobSpec(
         name="setup_rent_stab", title="Build the rent-stabilized list (phase 2)",

@@ -234,6 +234,33 @@ def test_selecting_a_listing_draws_its_surroundings(demo_root: Path):
     ]
 
 
+def test_every_map_tooltip_field_exists_on_every_layer(demo_root: Path):
+    """The tooltip template is shared by all layers, and Streamlit prints a `{field}` the
+    hovered object lacks as literal braces -- so a pin must carry every field the template
+    names, and must not borrow the apartment's wording."""
+    import re
+
+    from rentsearch import api
+    from rentsearch_dashboard import map_view
+
+    rows = api.list_listings()
+    listing_map = api.listing_map(rows[0].listing_id)
+    apartments = map_view._apartment_points(rows, rows[0].listing_id)
+    pins = map_view._pin_points(listing_map)
+    assert pins, "the demo listing should have places around it"
+
+    deck = map_view._deck(apartments, pins, (40.7, -74.0), 14.0)
+    fields = set(re.findall(r"{(\w+)}", deck._tooltip["html"]))
+    for point in apartments + pins:
+        assert fields <= point.keys(), fields - point.keys()
+
+    pin_text = " ".join(pin[key] for pin in pins for key in map_view.TOOLTIP_KEYS)
+    assert "vs. area" not in pin_text
+    assert "Flood:" not in pin_text
+    subway = next(p for p in pins if p["glyph"] == "🚇")
+    assert subway["tip_sub"] == "Subway"
+
+
 def test_a_selected_listing_can_be_cleared(demo_root: Path):
     from rentsearch import api
     from rentsearch_dashboard.map_view import SELECTED_KEY

@@ -6,8 +6,9 @@ listing arrives pre-researched.
 You keep using StreetEasy, Zillow or whatever sites you like. RentSearch reads their
 alert emails each morning and, for every new listing, looks up:
 
-- **the building** — whether it's in a FEMA flood zone, whether it has registered
-  rent-stabilized units, and its open housing-code violations;
+- **the building** — whether it's in a FEMA flood zone (on the effective map, the
+  preliminary one, both or neither, and how far away if neither), whether it has
+  registered rent-stabilized units, and its open housing-code violations;
 - **the surroundings** — walking times to the nearest grocery, subway (and which lines),
   coffee, deli, park and public library;
 - **your commute** — door-to-door subway/bus time to up to three places you name,
@@ -33,7 +34,8 @@ This is a work in progress. Here's what you can actually do today.
 | A web dashboard: table, filters, map, detail per listing | **Works** |
 | Running itself automatically every morning at 7am | **Works** |
 | Nearest subway, and the lines it serves | **Works** |
-| Flood zones, rent stabilization, rent-vs-neighbourhood | **Not yet** — needs three more public datasets (Phase 2) |
+| Flood-zone status, and distance to the nearest zone | **Works** |
+| Rent stabilization, rent-vs-neighbourhood | **Not yet** — needs two more public datasets (Phase 2) |
 
 So everything works except the three checks that still need a public dataset
 downloaded; those columns stay blank until Phase 2. `./rentsearch doctor` (Step 6) tells you exactly that.
@@ -413,12 +415,13 @@ the three below are still placeholders and say so when you run them.
 | Dataset | Unlocks | Status |
 |---|---|---|
 | MTA subway stations | Nearest station, its lines, the walk to it | **Done** |
-| FEMA flood maps (2007 + 2015) | Flood-zone status and distance | Placeholder |
+| FEMA flood maps (effective + preliminary) | Flood-zone status and distance | **Done** |
 | Rent-stabilized building lists | "Building has registered rent-stabilized units" | Placeholder |
 | West Egg rent heatmap | Rent vs. the neighbourhood median | Placeholder |
 
-**After building a dataset, run "Fill in subway data"** (or its equivalent) to add it to
-listings you already have. Building the dataset only puts the file on disk; the listings
+**After building a dataset, run the matching "Fill in …" job** — *Fill in building
+data* for the flood maps, *Fill in subway data* for the stations — to add it to listings
+you already have. Building the dataset only puts the file on disk; the listings
 were researched before it existed, and re-researching them from scratch would pay the
 Claude agent again for answers it already got right. The fill-in jobs add just the
 missing piece, which costs a few cents instead of a few dollars.
@@ -471,7 +474,7 @@ Run all of these from the project folder.
 | `./rentsearch destination list` | Show your commute destinations. |
 | `./rentsearch destination add "Name" "Address"` | Add or update one. |
 | `./rentsearch destination remove <id>` | Remove one. |
-| `./rentsearch rescan <listing-id>` (Admin: Fill in subway data) | After a dataset is built, add it to existing listings without re-paying for the rest. |
+| Admin → *Fill in building data* / *Fill in subway data* | After a dataset is built, add it to existing listings without re-paying for the rest. |
 | `./rentsearch demo-db` | Rebuild the sample database. |
 | `./rentsearch worker --fake` | Complete queued jobs instantly without doing the work. For working on the interface. |
 | `./launchd/install.sh` | Make it run every morning. Also `status` and `uninstall`. |
