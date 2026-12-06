@@ -343,6 +343,34 @@ def _setup_flood(_params: NoParams, ctx: JobContext) -> JobResult:
     )
 
 
+def _setup_rent_stab(params: SetupRentStabParams, ctx: JobContext) -> JobResult:
+    import asyncio
+
+    from .setup.install import ContractFailed
+    from .setup.rent_stab import build
+
+    try:
+        result = asyncio.run(build(ctx, list_year=params.list_year))
+    except ContractFailed as exc:
+        for problem in exc.problems[:10]:
+            ctx.log(problem, "error")
+        return JobResult(
+            status="failed",
+            summary=f"{exc.name} failed its contract; the previous list was left alone",
+        )
+    except Exception as exc:  # noqa: BLE001
+        ctx.log(str(exc), "error")
+        return JobResult(status="failed", summary=str(exc)[:200])
+
+    ctx.log("run 'Fill in building data' next to put it on the listings")
+    return JobResult(
+        summary=(
+            f"{result.rows} address row(s) written to {result.name}. "
+            f"Run 'Fill in building data' to add it to the listings you already have."
+        ),
+    )
+
+
 def _backfill_building(_params: NoParams, ctx: JobContext) -> JobResult:
     """Add flood and stabilization data to listings scanned before those files existed."""
     import asyncio
@@ -477,9 +505,13 @@ def ensure_registered() -> None:
         params_model=NoParams, run=_setup_flood,
     ))
     register(JobSpec(
-        name="setup_rent_stab", title="Build the rent-stabilized list (phase 2)",
-        description="NOT BUILT YET. Downloads the RGB borough PDFs and converts them to a table.",
-        params_model=SetupRentStabParams, run=_phase_two("setup_rent_stab"),
+        name="setup_rent_stab", title="Build the rent-stabilized list",
+        description=(
+            "Downloads the Rent Guidelines Board's five borough PDFs and extracts the "
+            "~48,000 buildings with registered stabilized units. No API key needed; "
+            "takes a minute or two. Afterwards, run 'Fill in building data'."
+        ),
+        params_model=SetupRentStabParams, run=_setup_rent_stab,
     ))
     register(JobSpec(
         name="setup_subway", title="Build the subway station list",

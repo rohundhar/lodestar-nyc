@@ -367,17 +367,32 @@ async def test_the_local_reader_agrees_with_femas_own_service():
         layer = await find_layer(source)
         urls[source.name] = f"{source.service}/{layer.layer_id}/query"
 
+    class NoAnswer(Exception):
+        """FEMA did not answer. Not the same thing as FEMA disagreeing."""
+
     async def fema_zone(url: str, lat: float, lng: float) -> str | None:
-        payload = await get_json(url, params={
-            "geometry": f"{lng},{lat}", "geometryType": "esriGeometryPoint",
-            "inSR": "4326", "spatialRel": "esriSpatialRelIntersects",
-            "where": f"SFHA_TF='T' AND DFIRM_ID='{NYC_DFIRM_ID}'",
-            "outFields": "FLD_ZONE", "returnGeometry": "false", "f": "json",
-        })
+        # FEMA's preliminary service answers slowly; the default 20 s times out.
+        try:
+            payload = await get_json(url, timeout=90.0, params={
+                "geometry": f"{lng},{lat}", "geometryType": "esriGeometryPoint",
+                "inSR": "4326", "spatialRel": "esriSpatialRelIntersects",
+                "where": f"SFHA_TF='T' AND DFIRM_ID='{NYC_DFIRM_ID}'",
+                "outFields": "FLD_ZONE", "returnGeometry": "false", "f": "json",
+            })
+        except Exception as exc:  # noqa: BLE001 - a slow service is not a wrong answer
+            raise NoAnswer(str(exc)) from exc
+        if "error" in payload:
+            raise NoAnswer(str(payload["error"]))
         features = payload.get("features") or []
         return features[0]["attributes"]["FLD_ZONE"] if features else None
 
-    disagreements = []
+    # An unreachable oracle must not read as a disagreement. This test talks to a
+    # third-party service that is sometimes slow, and a test that fails at random is
+    # worse than no test -- it teaches everyone to ignore the failure.
+    disagreements: list[str] = []
+    unanswered: list[str] = []
+    compared = 0
+
     for name, lat, lng in points:
         result, errors = flood.lookup(lat, lng)
         assert not errors, f"{name}: {errors}"
@@ -386,14 +401,25 @@ async def test_the_local_reader_agrees_with_femas_own_service():
             result.effective_2007.zone_at_point if result.effective_2007 else None,
             result.preliminary_2015.zone_at_point if result.preliminary_2015 else None,
         )
-        remote = (
-            await fema_zone(urls[EFFECTIVE_2007.name], lat, lng),
-            await fema_zone(urls[PRELIMINARY_2015.name], lat, lng),
-        )
+        try:
+            remote = (
+                await fema_zone(urls[EFFECTIVE_2007.name], lat, lng),
+                await fema_zone(urls[PRELIMINARY_2015.name], lat, lng),
+            )
+        except NoAnswer as exc:
+            unanswered.append(f"{name}: {exc}")
+            continue
+
+        compared += 1
         if local != remote:
             disagreements.append(f"{name}: local {local} vs FEMA {remote}")
 
     assert not disagreements, "\n".join(disagreements)
+    if compared < 3:
+        pytest.skip(
+            f"FEMA answered for only {compared} of {len(points)} points: "
+            + "; ".join(unanswered[:3])
+        )
 
 
 @pytest.mark.live

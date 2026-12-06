@@ -324,15 +324,23 @@ def test_validate_static_reports_the_missing_datasets(store: Store):
     assert any("missing" in line.message for line in store.job_log(job.job_id))
 
 
-def test_a_phase_two_job_says_so_rather_than_pretending(store: Store):
+def test_a_placeholder_job_says_so_rather_than_pretending(store: Store):
     """The datasets still to come are registered as placeholders that say so.
 
-    Deliberately NOT setup_flood or setup_subway: those are real downloaders now, and
-    naming one here would make the offline suite reach the network.
+    Which jobs those are changes as phase 2 progresses, so the placeholder is found
+    rather than named -- naming one would turn into a real downloader the moment it was
+    implemented, exactly as happened twice before.
     """
     jobs.JOBS.clear()
     jobs.ensure_registered()
-    job = store.queue_job("setup_rent_stab", {})
+
+    placeholders = [
+        spec.name for spec in jobs.JOBS.values() if "NOT BUILT YET" in spec.description
+    ]
+    if not placeholders:
+        pytest.skip("every dataset builder is implemented")
+
+    job = store.queue_job(placeholders[0], {})
     serve(once=True)
 
     finished = store.get_job(job.job_id)
@@ -340,18 +348,38 @@ def test_a_phase_two_job_says_so_rather_than_pretending(store: Store):
     assert "phase 2" in finished.summary
 
 
-def test_no_offline_test_can_trigger_a_real_download(store: Store):
-    """A guard: the real builders must never be reachable from the default suite."""
+def test_no_offline_test_can_trigger_a_real_download():
+    """A structural guard, after two regressions of exactly this kind.
+
+    Implementing a dataset builder turns its job from a harmless placeholder into
+    something that downloads tens of megabytes. Any test that queues one by name starts
+    doing that silently inside `make check`. So: no test may name a dataset job.
+    """
+    from pathlib import Path
+
+    from rentsearch import config
+
     jobs.JOBS.clear()
     jobs.ensure_registered()
-    real_builders = {"setup_flood", "setup_subway"}
-    assert real_builders <= set(jobs.JOBS), "these exist"
-    # Nothing in this module queues them; this states the rule so it is not forgotten.
-    source = Path(__file__).read_text()
-    for name in real_builders:
-        assert f'queue_job("{name}"' not in source, (
-            f"{name} downloads from the internet; the offline suite must not run it"
-        )
+    downloaders = {
+        name for name in jobs.JOBS
+        if name.startswith(("setup_", "capture_"))
+    }
+    assert downloaders, "the dataset jobs exist"
+
+    offenders = []
+    for path in sorted((config.repo_root() / "core" / "tests").glob("test_*.py")):
+        text = path.read_text()
+        for name in downloaders:
+            for pattern in (f'queue_job("{name}"', f'start_job("{name}"'):
+                if pattern in text:
+                    offenders.append(f"{path.name}: {pattern})")
+
+    assert not offenders, (
+        "these tests queue a real dataset download, which makes the offline suite hit "
+        "the internet:\n  " + "\n  ".join(offenders)
+        + "\n\nFind the placeholder dynamically instead (see the test above)."
+    )
 
 
 def test_the_export_job_writes_a_downloadable_artifact(store: Store):
