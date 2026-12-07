@@ -19,6 +19,7 @@ def test_the_real_config_yaml_validates(cfg: config.Config):
     assert cfg.models.environment_agent == "claude-sonnet-5-5"
     assert cfg.scan.max_listings_per_run == 60
     assert cfg.cache_ttl_days.building == 30
+    assert cfg.cache_ttl_days.environment == 180
     assert cfg.commute.depart_hour_minute == (8, 30)
 
 

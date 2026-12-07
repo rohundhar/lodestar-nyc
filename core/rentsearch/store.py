@@ -413,6 +413,11 @@ class Store:
             or self.get_environment_scan(listing.building_key) is None
         )
 
+    def enriched_listing_ids(self) -> set[str]:
+        """Listings that have been researched at least once."""
+        rows = self.db.execute("SELECT listing_id FROM enriched").fetchall()
+        return {r["listing_id"] for r in rows}
+
     # ---------- destinations ----------
 
     def destinations(self) -> list[Destination]:
@@ -757,3 +762,17 @@ def open_store(path: Path | str | None = None, readonly: bool = False) -> Store:
     if readonly and not target.exists():
         Store(target).close()
     return Store(target, readonly=readonly)
+
+
+def open_untouched(path: Path) -> sqlite3.Connection:
+    """A connection that reads `path` without altering a byte of it or its -wal.
+
+    Not mode=ro: a read-only connection cannot open a WAL database whose -shm is
+    absent, as it is after a clean shutdown. But a plain connection that is the last to
+    close checkpoints the -wal into the main file -- no row lost, yet the files change,
+    on a machine that was only meant to be read. NO_CKPT_ON_CLOSE stops that.
+    """
+    db = sqlite3.connect(path)
+    db.setconfig(sqlite3.SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, True)
+    db.execute("PRAGMA busy_timeout = 10000")
+    return db

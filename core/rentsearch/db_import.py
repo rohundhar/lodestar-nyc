@@ -20,7 +20,7 @@ from pathlib import Path
 
 from . import config
 from .models import NYC_TZ, DatabaseCopy
-from .store import open_store
+from .store import open_store, open_untouched
 from .worker import acquire_lock, release_lock
 
 # A file without these is not a RentSearch database, whatever its extension says.
@@ -31,11 +31,8 @@ SIDECARS = ("-wal", "-shm")
 def _stage(source: Path, staging: Path) -> None:
     """Copy `source` to `staging` as one self-contained file, or raise ValueError."""
     try:
-        # A plain connection, as in db_export: mode=ro cannot open a WAL database whose
-        # -shm is absent. Nothing here writes to the source's contents.
-        src = sqlite3.connect(source)
+        src = open_untouched(source)  # the file being imported is only ever read
         try:
-            src.execute("PRAGMA busy_timeout = 10000")
             dst = sqlite3.connect(staging)
             try:
                 src.backup(dst)

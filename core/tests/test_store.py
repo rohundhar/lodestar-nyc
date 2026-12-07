@@ -142,9 +142,9 @@ def test_building_scan_cache_expires_on_ttl(store: Store):
 
 def test_environment_scan_cache_uses_its_own_ttl(store: Store):
     scan = sample_enriched().environment
-    store.save_environment_scan(scan.model_copy(update={"scanned_at": now_nyc() - timedelta(days=60)}))
+    store.save_environment_scan(scan.model_copy(update={"scanned_at": now_nyc() - timedelta(days=120)}))
     assert store.get_environment_scan(scan.building_key) is not None
-    store.save_environment_scan(scan.model_copy(update={"scanned_at": now_nyc() - timedelta(days=91)}))
+    store.save_environment_scan(scan.model_copy(update={"scanned_at": now_nyc() - timedelta(days=181)}))
     assert store.get_environment_scan(scan.building_key) is None
 
 

@@ -104,7 +104,7 @@ class AdminConfig(BaseModel):
 
 class CacheTTL(BaseModel):
     building: int = 30
-    environment: int = 90
+    environment: int = 180
     commute: int = 90
 
 

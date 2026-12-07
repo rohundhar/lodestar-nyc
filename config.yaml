@@ -26,7 +26,7 @@ scan:
   near_flood_m: 200
   max_listings_per_run: 60
 
-cache_ttl_days: {building: 30, environment: 90, commute: 90}
+cache_ttl_days: {building: 30, environment: 180, commute: 90}  # environment = neighborhood places + subway
 
 admin:
   job_poll_seconds: 2

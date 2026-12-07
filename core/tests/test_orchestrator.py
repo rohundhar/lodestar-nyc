@@ -7,7 +7,7 @@ building, give four listings over three buildings. A second run must add nothing
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from email.message import EmailMessage
 from pathlib import Path
 
@@ -634,6 +634,41 @@ async def test_a_listing_whose_enrichment_failed_is_retried(
     assert second.counts["alerts"] == 0, "no new mail"
     assert second.counts["backlog"] == 4
     assert len(store.all_enriched()) == 4, "the stranded listings were recovered"
+
+
+@respx.mock
+async def test_new_listings_are_researched_before_refreshes(
+    store: Store, mailbox: FakeIMAP, pipeline, monkeypatch: pytest.MonkeyPatch
+):
+    """When the cap is tight, a listing with no report beats one whose cache expired.
+
+    The refreshes are the older listings, so ordering by first_seen alone would spend
+    the whole cap on them and leave the new ones waiting another run.
+    """
+    from rentsearch import config
+
+    mock_http()
+    cfg = config.load_config()
+    monkeypatch.setattr(cfg.scan, "max_listings_per_run", 2)
+
+    await run(store=store, connect=lambda: mailbox)
+    researched = store.enriched_listing_ids()
+    assert len(researched) == 2
+
+    # Every building's research is now past its TTL, so the two researched listings
+    # want a refresh while the two deferred ones have never been researched.
+    store._write("UPDATE building_scans SET scanned_at=?", ("2000-01-01T00:00:00-05:00",))
+    # One merge gives all four the same first_seen; make the unresearched pair the
+    # newer arrivals, as they would be in real use.
+    for listing in store.all_listings():
+        if listing.listing_id not in researched:
+            listing.first_seen += timedelta(days=1)
+            store.save_listing(listing)
+
+    second = await run(store=store, connect=lambda: mailbox)
+    assert second.counts["scanned"] == 2
+    assert len(store.enriched_listing_ids()) == 4, "the cap went to the new listings"
+    assert any("deferred to the next run" in e for e in second.errors), "refreshes wait"
 
 
 async def _raise_enrich(*_args, **_kwargs):

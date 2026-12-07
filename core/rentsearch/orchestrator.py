@@ -600,9 +600,12 @@ async def run(
                 counts["backlog"] = len(backlog)
             to_scan += backlog
 
-        # Oldest first, so a backlog drains in a predictable order rather than
+        # Listings never researched go ahead of refreshes of expired caches: a new
+        # apartment has no report at all, while a refresh only updates one. Within each
+        # group, oldest first, so a backlog drains in a predictable order rather than
         # starving the same listings every run.
-        to_scan.sort(key=lambda l: l.first_seen)
+        researched = store.enriched_listing_ids()
+        to_scan.sort(key=lambda l: (l.listing_id in researched, l.first_seen))
         capped = to_scan[: config.scan.max_listings_per_run]
         if len(to_scan) > len(capped):
             message = (

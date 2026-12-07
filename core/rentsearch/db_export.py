@@ -17,6 +17,7 @@ from pathlib import Path
 
 from . import config
 from .models import NYC_TZ, DatabaseCopy
+from .store import open_untouched
 
 
 def export_db(dest: Path | str | None = None) -> DatabaseCopy:
@@ -49,12 +50,8 @@ def export_db(dest: Path | str | None = None) -> DatabaseCopy:
     staging = target.with_name(target.name + ".partial")
     staging.unlink(missing_ok=True)
     try:
-        # A plain connection, not mode=ro: a read-only connection cannot open a WAL
-        # database whose -shm file is absent, as it is after a clean shutdown. Nothing
-        # here writes to the source.
-        src = sqlite3.connect(source)
+        src = open_untouched(source)
         try:
-            src.execute("PRAGMA busy_timeout = 10000")
             dst = sqlite3.connect(staging)
             try:
                 src.backup(dst)  # pages=-1: one step, one consistent read transaction
