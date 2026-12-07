@@ -672,6 +672,19 @@ async def run(
         run_summary.errors = errors[:50]
         run_summary.status = "partial" if errors else "ok"
         return store.finish_run(run_summary)
+    except BaseException as exc:
+        # Per-listing problems never reach here; this is a bug or a Ctrl-C. Close the
+        # run anyway, so it is not left `running` for ever and the reason is on record.
+        interrupted = isinstance(exc, (KeyboardInterrupt, asyncio.CancelledError))
+        reason = "interrupted" if interrupted else f"crashed: {type(exc).__name__}: {exc}"
+        run_summary.status = "failed"
+        run_summary.counts = counts
+        run_summary.errors = [reason, *errors][:50]
+        try:
+            store.finish_run(run_summary)
+        except Exception:  # noqa: BLE001 - the original exception is the one to raise
+            log.exception("could not record the failed run %s", run_summary.run_id)
+        raise
     finally:
         llm.current_run_id.reset(token)
         if owns_store:

@@ -130,6 +130,20 @@ def test_run_goes_through_the_job_queue_by_default(root: Path, monkeypatch, caps
     assert called == ["queued"], "it must not bypass the queue"
 
 
+def test_run_prints_this_runs_summary_not_an_older_one(root: Path, monkeypatch, capsys):
+    """A job that dies before starting a run must not pass yesterday's run off as its own."""
+    from rentsearch.store import open_store
+
+    with open_store() as store:
+        old = store.start_run()
+        old.status = "partial"
+        store.finish_run(old)
+
+    monkeypatch.setattr("rentsearch.worker.run_now_and_wait", lambda **_kwargs: 1)
+    assert main(["run"]) == 1
+    assert old.run_id not in capsys.readouterr().out
+
+
 def test_run_direct_bypasses_the_queue(root: Path, monkeypatch, capsys):
     called: list[str] = []
 

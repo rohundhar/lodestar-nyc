@@ -671,6 +671,27 @@ async def test_new_listings_are_researched_before_refreshes(
     assert any("deferred to the next run" in e for e in second.errors), "refreshes wait"
 
 
+@respx.mock
+async def test_a_run_that_crashes_is_recorded_as_failed_not_left_running(
+    store: Store, mailbox: FakeIMAP, pipeline, monkeypatch: pytest.MonkeyPatch
+):
+    """A bug mid-run used to leave the run `running` for ever, with no reason kept."""
+    mock_http()
+
+    def broken_merge(*_args, **_kwargs):
+        raise AttributeError("'Store' object has no attribute 'something_new'")
+
+    monkeypatch.setattr("rentsearch.orchestrator.merge", broken_merge)
+    with pytest.raises(AttributeError):
+        await run(store=store, connect=lambda: mailbox)
+
+    latest = store.latest_run()
+    assert latest.status == "failed"
+    assert latest.finished_at is not None
+    assert latest.errors[0].startswith("crashed: AttributeError")
+    assert latest.counts["alerts"] == 5, "how far it got is kept"
+
+
 async def _raise_enrich(*_args, **_kwargs):
     raise RuntimeError("enrich failed")
 

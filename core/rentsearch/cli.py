@@ -77,15 +77,23 @@ def cmd_run(args: argparse.Namespace) -> int:
     root.setLevel(logging.WARNING)
     root.handlers = [handler]
 
+    def say(message: str) -> None:
+        printer.clear()
+        print(message, file=sys.stderr, flush=True)
+
     try:
         if not args.direct:
+            from .models import now_nyc
             from .worker import run_now_and_wait
 
-            code = run_now_and_wait(on_progress=printer)
+            asked_at = now_nyc()
+            code = run_now_and_wait(on_progress=printer, on_message=say)
             printer.finish()
             with open_store(readonly=True) as store:
                 latest = store.latest_run()
-            if latest is not None:
+            # Only this run's summary: if the job died before starting one, the latest
+            # run is an old one, and printing it would pass it off as today's.
+            if latest is not None and latest.started_at >= asked_at:
                 _print_run(latest)
             return code
 

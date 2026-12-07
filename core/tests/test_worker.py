@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -279,6 +281,93 @@ def test_artifacts_are_recorded_and_readable_through_the_api(store: Store, calls
     finished = store.get_job(job.job_id)
     assert finished.artifacts == ["report.csv"]
     assert api.read_artifact(job.job_id, "report.csv") == b"a,b\n1,2\n"
+
+
+# ---------- progress, seen from the terminal that asked ----------
+
+
+def _progress_run_now(fail: bool = False) -> None:
+    """A stand-in run_now that reports two steps, pausing so a watcher can see them."""
+    from rentsearch.orchestrator import Progress
+
+    def run_now(_params: NoParams, ctx: JobContext) -> JobResult:
+        ctx.on_progress(Progress(phase="Researching listings", done=1, total=2))
+        time.sleep(0.3)
+        if fail:
+            raise RuntimeError("the pipeline broke")
+        ctx.on_progress(Progress(phase="Researching listings", done=2, total=2))
+        time.sleep(0.3)
+        return JobResult(summary="ok: 2 scanned")
+
+    jobs.register(JobSpec(name="run_now", title="Run now", description="x",
+                          params_model=NoParams, run=run_now))
+
+
+def _other_worker() -> threading.Thread:
+    """What the long-running worker does: claim the queued job and run it, no terminal."""
+
+    def work() -> None:
+        with open_store() as store:
+            deadline = time.monotonic() + 5
+            while (job := store.claim_next_job()) is None and time.monotonic() < deadline:
+                time.sleep(0.02)
+            assert job is not None
+            result = run_job(job, store)
+            store.finish_job(job.job_id, result.status, summary=result.summary,
+                             error=result.summary if result.status == "failed" else None)
+
+    thread = threading.Thread(target=work)
+    thread.start()
+    return thread
+
+
+def test_a_job_the_worker_runs_publishes_its_progress(store: Store):
+    _progress_run_now()
+    job = store.queue_job("run_now", {})
+    serve(once=True)
+
+    latest = worker.read_progress(job.job_id)
+    assert latest is not None
+    assert (latest.phase, latest.done, latest.total) == ("Researching listings", 2, 2)
+
+
+def test_run_now_relays_progress_from_a_worker_already_running(store: Store):
+    """The real complaint: `rentsearch run` handed its job to a worker and went silent."""
+    _progress_run_now()
+    seen: list[tuple[str, int]] = []
+    messages: list[str] = []
+
+    held = worker.acquire_lock()  # the other worker's lock
+    try:
+        thread = _other_worker()
+        code = worker.run_now_and_wait(
+            on_progress=lambda p: seen.append((p.phase, p.done)),
+            on_message=messages.append,
+            poll_s=0.05,
+        )
+        thread.join()
+    finally:
+        worker.release_lock(held)
+
+    assert code == 0
+    assert "already running" in messages[0]
+    assert ("Researching listings", 1) in seen and ("Researching listings", 2) in seen
+
+
+def test_run_now_says_why_the_workers_run_failed(store: Store):
+    _progress_run_now(fail=True)
+    messages: list[str] = []
+
+    held = worker.acquire_lock()
+    try:
+        thread = _other_worker()
+        code = worker.run_now_and_wait(on_message=messages.append, poll_s=0.05)
+        thread.join()
+    finally:
+        worker.release_lock(held)
+
+    assert code == 1
+    assert any("The run failed: RuntimeError: the pipeline broke" in m for m in messages)
 
 
 # ---------- the fake worker, for UI work ----------
