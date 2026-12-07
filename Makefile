@@ -20,10 +20,10 @@ setup sync:
 # site.py deliberately skips hidden .pth files -- so without this, `import rentsearch`
 # fails everywhere except under pytest, which puts core/ on sys.path itself. Every
 # target that needs a real import depends on this; it is idempotent and instant.
+# The glob keeps this working whichever Python minor version uv built the venv with.
 unhide:
 	@if [ "`uname`" = "Darwin" ]; then \
-		chflags nohidden .venv/lib/python3.12/site-packages/_editable_impl_rentsearch.pth; \
-		chflags nohidden .venv/lib/python3.12/site-packages/_editable_impl_rentsearch_dashboard.pth; \
+		chflags nohidden .venv/lib/python3.*/site-packages/_editable_impl_rentsearch*.pth; \
 	fi
 
 ## The offline suite plus the layer contract -- the default gate.
