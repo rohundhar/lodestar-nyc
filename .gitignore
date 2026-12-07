@@ -12,6 +12,10 @@ data/*.db
 data/*.db-wal
 data/*.db-shm
 data/jobs/
+data/exports/
+data/*.db.bak-*
+data/*.db.importing
+data/worker.lock
 data/static/*.bak-*
 
 .DS_Store

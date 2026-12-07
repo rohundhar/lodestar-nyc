@@ -16,7 +16,10 @@ from rentsearch import cli, config
 from rentsearch.cli import _print_run, build_parser, main
 from rentsearch.models import NYC_TZ, RunSummary, now_nyc
 
-SUBCOMMANDS = ["doctor", "run", "worker", "demo-db", "setup", "rescan", "destination"]
+SUBCOMMANDS = [
+    "doctor", "run", "worker", "demo-db", "setup", "rescan", "destination",
+    "export-db", "import-db",
+]
 
 
 @pytest.fixture
@@ -69,6 +72,9 @@ def test_each_subcommand_has_help_and_a_handler(command: str):
         ["destination", "add", "Work", "350 Fifth Ave"],
         ["destination", "remove", "1"],
         ["setup", "subway"],
+        ["export-db"],
+        ["export-db", "-o", "out.db"],
+        ["import-db", "laptop.db"],
     ],
 )
 def test_every_invocation_resolves_to_a_callable_handler(argv: list[str]):

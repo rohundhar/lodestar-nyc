@@ -381,6 +381,30 @@ dashboard on the open internet.
 Everything is in one file: `data/rentsearch.db`. Nothing leaves your laptop except the
 API calls to Google and Anthropic.
 
+### Moving to another computer
+
+The datasets in `data/static/` come with the code, so a new machine needs only two
+things from the old one: `.env` and the database.
+
+```
+# on the old machine (safe while the worker is running)
+make export-db                       # writes data/exports/rentsearch-<time>.db
+
+# on the new machine
+git clone <repo> && cd RentSearch && make setup
+# copy .env into the project folder, and the exported .db file anywhere
+make import-db FILE=path/to/rentsearch-<time>.db
+make dashboard
+```
+
+Don't copy `data/rentsearch.db` by hand: recent changes sit in a separate
+`rentsearch.db-wal` file, and a copy without it opens fine but is quietly missing
+them. `export-db` writes one complete file. `import-db` refuses to run while the
+worker is running, and keeps any database it replaces as `rentsearch.db.bak-<time>`.
+
+The two copies are independent afterwards, not kept in sync. Install the morning
+job (Step 9) on only one machine, or both will read the same alerts every morning.
+
 ---
 
 ## Step 9 — Have it run every morning
@@ -477,6 +501,8 @@ Run all of these from the project folder.
 | `./rentsearch destination remove <id>` | Remove one. |
 | Admin → *Fill in building data* / *Fill in subway data* | After a dataset is built, add it to existing listings without re-paying for the rest. |
 | `./rentsearch demo-db` | Rebuild the sample database. |
+| `make export-db` | Save the database to one file in `data/exports/`, to move to another computer. `./rentsearch export-db -o <path>` picks the place. |
+| `make import-db FILE=<file>` | Replace the database with an exported file; the old one is kept as a `.bak`. |
 | `./rentsearch worker --fake` | Complete queued jobs instantly without doing the work. For working on the interface. |
 | `./launchd/install.sh` | Make it run every morning. Also `status` and `uninstall`. |
 

@@ -11,6 +11,7 @@ from pydantic import BaseModel, ValidationError
 from rentsearch import models
 from rentsearch.models import (
     NYC_TZ,
+    DatabaseCopy,
     EnrichedListing,
     ListingReport,
     ReportDraft,
@@ -35,7 +36,8 @@ def test_every_model_in_models_py_is_covered_by_a_sample():
     covered = {
         type(part).__name__
         for part in _walk(sample_enriched())
-    } | {"Destination", "RawAlert", "ParsedAlert", "RunSummary", "ScanError", "ReportDraft"}
+    } | {"Destination", "RawAlert", "ParsedAlert", "RunSummary", "ScanError", "ReportDraft",
+       "DatabaseCopy"}
     missing = {m.__name__ for m in _all_models()} - covered
     assert not missing, f"no sample instance for: {sorted(missing)}"
 
@@ -61,8 +63,12 @@ def _walk(model: BaseModel):
 
 @pytest.mark.parametrize(
     "sample",
-    [sample_enriched(), sample_listing(), sample_location(), sample_destination()],
-    ids=["enriched", "listing", "location", "destination"],
+    [
+        sample_enriched(), sample_listing(), sample_location(), sample_destination(),
+        DatabaseCopy(path="/x/rentsearch.db", listings=75, size_bytes=4_900_000,
+                     backup="/x/rentsearch.db.bak-20261206-194500"),
+    ],
+    ids=["enriched", "listing", "location", "destination", "database-copy"],
 )
 def test_round_trips_through_json(sample: BaseModel):
     restored = type(sample).model_validate_json(sample.model_dump_json())

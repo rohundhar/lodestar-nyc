@@ -19,6 +19,7 @@
 `api.py` `api_models.py` — the only modules the dashboard may import
 `config.py` `models.py` `store.py` `llm.py` — foundation
 `jobs.py` `worker.py` `exports.py` — background jobs
+`db_export.py` `db_import.py` — move the database to another machine (WAL-safe)
 `ingest/` `geo/` — alerts in, addresses resolved
 `tools/` — one thin client per data source
 `scans/` — building, environment, commute, comparison

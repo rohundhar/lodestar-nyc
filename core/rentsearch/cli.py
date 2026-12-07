@@ -1,4 +1,5 @@
-"""rentsearch run | worker | setup <name> | rescan <id> | backfill-photos | doctor | demo-db"""
+"""rentsearch run | worker | setup <name> | rescan <id> | backfill-photos | doctor | demo-db
+| export-db | import-db <file>"""
 
 from __future__ import annotations
 
@@ -219,6 +220,41 @@ def cmd_backfill_photos(args: argparse.Namespace) -> int:
     return 0
 
 
+def _mb(size_bytes: int) -> str:
+    return f"{size_bytes / 1_000_000:.1f} MB"
+
+
+def cmd_export_db(args: argparse.Namespace) -> int:
+    """Snapshot the database to one file, to carry to another machine."""
+    from .db_export import export_db
+
+    try:
+        copy = export_db(args.output)
+    except (FileNotFoundError, FileExistsError, ValueError) as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    print(f"exported {copy.listings} listing(s) to {copy.path} ({_mb(copy.size_bytes)})")
+    print("\nOn the other machine, after cloning, `make setup` and copying .env:")
+    print("  ./rentsearch import-db <path-to-this-file>")
+    return 0
+
+
+def cmd_import_db(args: argparse.Namespace) -> int:
+    """Install a file made by export-db as this machine's database."""
+    from .db_import import import_db
+
+    try:
+        copy = import_db(args.file)
+    except (FileNotFoundError, ValueError, RuntimeError) as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    print(f"imported {copy.listings} listing(s) into {copy.path} ({_mb(copy.size_bytes)})")
+    if copy.backup:
+        print(f"the previous database was kept as {copy.backup}")
+    print("Restart the dashboard if it is open, so it reads the new file.")
+    return 0
+
+
 def _not_yet(phase: str):
     def run(args: argparse.Namespace) -> int:
         print(f"`rentsearch {args.command}` arrives in {phase}.", file=sys.stderr)
@@ -249,6 +285,20 @@ def build_parser() -> argparse.ArgumentParser:
     worker.set_defaults(func=cmd_worker)
 
     sub.add_parser("demo-db", help="seed data/demo.db").set_defaults(func=cmd_demo_db)
+
+    export = sub.add_parser(
+        "export-db", help="snapshot the database to one file, for another machine"
+    )
+    export.add_argument(
+        "-o", "--output", default=None,
+        help="file or directory to write (default: data/exports/rentsearch-<time>.db)",
+    )
+    export.set_defaults(func=cmd_export_db)
+    import_cmd = sub.add_parser(
+        "import-db", help="replace the database with an export-db file (old one is kept)"
+    )
+    import_cmd.add_argument("file", help="a .db file written by export-db")
+    import_cmd.set_defaults(func=cmd_import_db)
 
     setup = sub.add_parser("setup", help="build a static dataset")
     setup.add_argument("name", choices=["flood", "rent_stab", "subway", "westegg"])

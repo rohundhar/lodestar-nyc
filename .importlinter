@@ -26,6 +26,8 @@ source_modules =
 forbidden_modules =
     rentsearch.cli
     rentsearch.config
+    rentsearch.db_export
+    rentsearch.db_import
     rentsearch.demo
     rentsearch.doctor
     rentsearch.exports

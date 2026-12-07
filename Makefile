@@ -1,6 +1,6 @@
 # RentSearchV2 dev commands.
 .PHONY: setup sync test test-live lint check doctor run worker worker-fake dashboard \
-        dashboard-demo demo-db unhide
+        dashboard-demo demo-db export-db import-db unhide
 
 # --no-sync matters: a plain `uv run` re-syncs first, which re-applies the hidden flag
 # described under `unhide` and breaks `import rentsearch` again.
@@ -53,6 +53,16 @@ worker-fake: unhide
 
 demo-db: unhide
 	$(PY) rentsearch demo-db
+
+## Move your data to another machine: export here, copy the file and .env, import there.
+## Safe while the worker runs; writes data/exports/rentsearch-<time>.db.
+export-db: unhide
+	$(PY) rentsearch export-db
+
+## make import-db FILE=path/to/rentsearch-<time>.db   (the old database is kept as .bak)
+import-db: unhide
+	@if [ -z "$(FILE)" ]; then echo "usage: make import-db FILE=path/to/export.db" >&2; exit 2; fi
+	$(PY) rentsearch import-db "$(FILE)"
 
 # Uses whatever RENTSEARCH_DB says (data/rentsearch.db from .env by default), so this
 # shows your real listings. For the sample data, use dashboard-demo.

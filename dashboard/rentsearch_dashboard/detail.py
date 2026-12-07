@@ -6,6 +6,8 @@ can never drift apart.
 
 from __future__ import annotations
 
+import html
+
 import streamlit as st
 from rentsearch.api_models import ListingDetail
 
@@ -29,6 +31,31 @@ def _other_sites(detail: ListingDetail) -> list[tuple[str, str]]:
             continue
         links.append((sighting.source.label, url))
     return links
+
+
+COVER_HEIGHT_PX = 220
+
+
+def cover(detail: ListingDetail) -> None:
+    """The cover photo from the alert email, cropped to a banner, linking to the listing.
+
+    Not st.image: that shows the whole image, about 370px tall in the side panel. The
+    URL goes to the browser as-is either way -- the dashboard never fetches the photo.
+    """
+    row = detail.row
+    if not row.photo_url:
+        return
+    image = (
+        f"<img src='{html.escape(row.photo_url, quote=True)}' alt='' "
+        f"referrerpolicy='no-referrer' style='width:100%;height:{COVER_HEIGHT_PX}px;"
+        f"object-fit:cover;border-radius:8px;display:block'>"
+    )
+    if row.listing_url:
+        image = (
+            f"<a href='{html.escape(row.listing_url, quote=True)}' target='_blank' "
+            f"rel='noopener noreferrer'>{image}</a>"
+        )
+    st.markdown(image, unsafe_allow_html=True)
 
 
 def header(detail: ListingDetail) -> None:
@@ -63,6 +90,9 @@ def render(detail: ListingDetail, compact: bool = False) -> None:
     """
     row, enriched = detail.row, detail.enriched
 
+    if compact:
+        # Beside the map, the photo keeps the apartment in view while reading about it.
+        cover(detail)
     header(detail)
     if row.verdict:
         st.markdown(f"**{row.verdict}**")
@@ -87,19 +117,20 @@ def render(detail: ListingDetail, compact: bool = False) -> None:
 
     ui.render_flags(row.flags)
 
-    if enriched.report and (enriched.report.pros or enriched.report.cons):
-        if compact:
-            pros = cons = st.container()
-        else:
-            pros, cons = st.columns(2)
-        with pros:
-            st.markdown("**Pros**")
-            for item in enriched.report.pros:
-                st.markdown(f"- {item}")
-        with cons:
-            st.markdown("**Cons**")
-            for item in enriched.report.cons:
-                st.markdown(f"- {item}")
+    # Pros and cons are hidden for now, not removed: uncomment to bring them back.
+    # if enriched.report and (enriched.report.pros or enriched.report.cons):
+    #     if compact:
+    #         pros = cons = st.container()
+    #     else:
+    #         pros, cons = st.columns(2)
+    #     with pros:
+    #         st.markdown("**Pros**")
+    #         for item in enriched.report.pros:
+    #             st.markdown(f"- {item}")
+    #     with cons:
+    #         st.markdown("**Cons**")
+    #         for item in enriched.report.cons:
+    #             st.markdown(f"- {item}")
 
     building, environment, commute, comparison = st.tabs(
         ["Building", "Environment", "Commute", "Comparison"]

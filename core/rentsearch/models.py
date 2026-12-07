@@ -374,3 +374,15 @@ class RunSummary(BaseModel):
     finished_at: datetime | None = None
     counts: dict[str, int] = {}
     errors: list[str] = []
+
+
+# ---------- moving the database between machines ----------
+
+
+class DatabaseCopy(BaseModel):
+    """What `export-db` wrote or `import-db` installed."""
+
+    path: str
+    listings: int
+    size_bytes: int
+    backup: str | None = None  # import only: where the replaced database was moved

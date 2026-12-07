@@ -29,6 +29,7 @@ data/demo.db         seeded database for UI work; needs no API keys
 core/rentsearch/     api.py api_models.py config.py models.py store.py llm.py
                      jobs.py worker.py exports.py orchestrator.py cli.py
                      demo.py doctor.py static_checks.py progress.py
+                     db_export.py db_import.py
                      ingest/ geo/ tools/ scans/ report/ setup/
 dashboard/           app.py pages/ rentsearch_dashboard/
 launchd/             the two background jobs, and install.sh
@@ -52,12 +53,15 @@ make run          # one pipeline run
 make worker       # job worker (launchd keeps this alive)
 make dashboard    # Streamlit, localhost only
 make demo-db      # seed data/demo.db: 8 listings, no API keys needed
+make export-db    # snapshot the database to data/exports/ (WAL-safe)
+make import-db FILE=...  # install an export; the old database becomes .bak-<time>
 ```
 
 `./rentsearch <command>` is the same CLI with arguments:
 `doctor [--offline]`, `run [--direct]`, `worker [--fake|--once]`, `rescan <id>`,
 `backfill-photos [--refresh]`,
-`destination add|list|remove`, `demo-db`, `setup <name>`.
+`destination add|list|remove`, `demo-db`, `export-db [-o PATH]`, `import-db <file>`,
+`setup <name>`.
 
 ## Conventions
 

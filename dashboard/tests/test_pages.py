@@ -340,6 +340,34 @@ def test_the_listing_link_is_the_title_and_a_button(demo_root: Path):
     assert buttons[0].proto.type == "primary", "prominent, not a footnote"
 
 
+def test_the_side_panel_leads_with_the_cover_photo(demo_root: Path):
+    from rentsearch import api
+    from rentsearch_dashboard.map_view import SELECTED_KEY
+
+    row = next(r for r in api.list_listings() if r.photo_url)
+    test = app_test(MAP)
+    test.session_state[SELECTED_KEY] = row.listing_id
+    test.run()
+
+    _left, right = _side_by_side(test)
+    covers = [m.value for m in right.markdown if "<img" in m.value]
+    assert covers and row.photo_url in covers[0]
+    assert "Pros" not in all_text(test), "pros and cons are hidden for now"
+
+
+def test_a_listing_without_a_photo_has_no_empty_frame(demo_root: Path):
+    from rentsearch import api
+    from rentsearch_dashboard.map_view import SELECTED_KEY
+
+    row = next(r for r in api.list_listings() if not r.photo_url)
+    test = app_test(MAP)
+    test.session_state[SELECTED_KEY] = row.listing_id
+    test.run()
+
+    assert not test.exception
+    assert not [m for m in test.markdown if "<img" in m.value]
+
+
 def test_a_selected_listing_can_be_cleared(demo_root: Path):
     from rentsearch import api
     from rentsearch_dashboard.map_view import SELECTED_KEY
