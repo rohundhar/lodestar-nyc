@@ -27,8 +27,11 @@
 `setup/` — one builder per file in `data/static/`
 `orchestrator.py` `cli.py`
 
-Three of the four builders are implemented (`subway.py`, `flood.py`, `rent_stab.py`);
-`westegg` remains a placeholder. Two rules learned the hard way:
+All four builders are implemented (`subway.py`, `flood.py`, `rent_stab.py`,
+`westegg.py`). `westegg` is the odd one: its source is a web page, not a dataset, so it
+reads the page through a `Recipe` (`setup/westegg_recipe.py`), and only when that recipe
+stops fitting does Claude write a new one (`setup/westegg_repair.py`). The data itself
+is always extracted and checked by code. Two rules learned the hard way:
 
 - **A builder's job must never be queued by name in a test.** The moment a placeholder
   becomes real, any test naming it downloads tens of megabytes inside `make check`.

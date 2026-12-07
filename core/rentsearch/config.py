@@ -85,6 +85,8 @@ class ModelsConfig(BaseModel):
     environment_agent: str
     neighborhood_match: str
     report: str
+    # Only called when the heatmap page changes shape; see setup/westegg_repair.py.
+    recipe_repair: str = "claude-sonnet-5-5"
 
 
 class ScanConfig(BaseModel):

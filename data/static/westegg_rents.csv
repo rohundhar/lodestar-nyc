@@ -1,0 +1,883 @@
+neighborhood,area,region,bed_bucket,rent_usd,comps,method,statistic,period,captured_at
+Allerton,Bronx,Bronx,1BR,1800,13,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Allerton,Bronx,Bronx,2BR,2648,10,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Allerton,Bronx,Bronx,3+BR,3500,19,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Annadale,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Annadale,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Annadale,Staten Island,Staten Island,3+BR,3225,10,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Arden Heights,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Arden Heights,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Arden Heights,Staten Island,Staten Island,3+BR,3225,10,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Arlington,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Arlington,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Arlington,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Arrochar,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Arrochar,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Arrochar,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Arverne,Queens,Queens,1BR,2854,964,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Arverne,Queens,Queens,2BR,3450,772,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Arverne,Queens,Queens,3+BR,4000,366,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Astoria,Queens,W. Queens,1BR,3152,83,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Astoria,Queens,W. Queens,2BR,4125,96,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Astoria,Queens,W. Queens,3+BR,4250,25,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Auburndale,Queens,Queens,1BR,2400,13,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Auburndale,Queens,Queens,2BR,2800,16,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Auburndale,Queens,Queens,3+BR,3998,26,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bath Beach,Brooklyn,South Brooklyn,1BR,2302,14,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bath Beach,Brooklyn,South Brooklyn,2BR,2922,10,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bath Beach,Brooklyn,South Brooklyn,3+BR,3550,28,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Battery Park City,Manhattan,Lower Manhattan,1BR,4900,61,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Battery Park City,Manhattan,Lower Manhattan,2BR,7175,38,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Battery Park City,Manhattan,Lower Manhattan,3+BR,10999,44,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bay Ridge,Brooklyn,South Brooklyn,1BR,2298,24,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bay Ridge,Brooklyn,South Brooklyn,2BR,2900,21,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bay Ridge,Brooklyn,South Brooklyn,3+BR,3750,19,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bay Terrace,Queens,Queens,1BR,2275,10,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bay Terrace,Queens,Queens,2BR,3000,18,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bay Terrace,Queens,Queens,3+BR,4000,11,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bay Terrace SI,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bay Terrace SI,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bay Terrace SI,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Baychester,Bronx,Bronx,1BR,1925,30,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Baychester,Bronx,Bronx,2BR,2725,14,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Baychester,Bronx,Bronx,3+BR,3450,10,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bayside,Queens,Queens,1BR,2462,10,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bayside,Queens,Queens,2BR,2775,31,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bayside,Queens,Queens,3+BR,3500,15,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bayswater,Queens,Queens,1BR,2854,964,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bayswater,Queens,Queens,2BR,3450,772,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bayswater,Queens,Queens,3+BR,4000,366,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bedford Park,Bronx,Bronx,1BR,1750,11,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bedford Park,Bronx,Bronx,2BR,2612,14,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bedford Park,Bronx,Bronx,3+BR,3479,20,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bedford-Stuyvesant,Brooklyn,North Brooklyn,1BR,3050,154,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bedford-Stuyvesant,Brooklyn,North Brooklyn,2BR,3500,171,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bedford-Stuyvesant,Brooklyn,North Brooklyn,3+BR,4200,172,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Beekman,Manhattan,Lower Manhattan,1BR,4995,25,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Beekman,Manhattan,Lower Manhattan,2BR,6020,22,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Beekman,Manhattan,Lower Manhattan,3+BR,8200,11,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Belle Harbor,Queens,Queens,1BR,2854,964,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Belle Harbor,Queens,Queens,2BR,3450,772,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Belle Harbor,Queens,Queens,3+BR,4000,366,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bellerose,Queens,Queens,1BR,2400,11,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bellerose,Queens,Queens,2BR,2899,12,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bellerose,Queens,Queens,3+BR,3300,11,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Belmont,Bronx,Bronx,1BR,2000,17,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Belmont,Bronx,Bronx,2BR,2400,11,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Belmont,Bronx,Bronx,3+BR,3600,10,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bensonhurst,Brooklyn,South Brooklyn,1BR,2100,22,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bensonhurst,Brooklyn,South Brooklyn,2BR,2724,20,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bensonhurst,Brooklyn,South Brooklyn,3+BR,3500,14,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bergen Beach,Brooklyn,South Brooklyn,1BR,2200,10,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bergen Beach,Brooklyn,South Brooklyn,2BR,3000,92,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bergen Beach,Brooklyn,South Brooklyn,3+BR,3425,14,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Blissville,Queens,,1BR,2775,22,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Blissville,Queens,,2BR,3420,18,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Blissville,Queens,,3+BR,7495,36,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bloomfield,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bloomfield,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bloomfield,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Boerum Hill,Brooklyn,North Brooklyn,1BR,4200,40,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Boerum Hill,Brooklyn,North Brooklyn,2BR,5500,41,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Boerum Hill,Brooklyn,North Brooklyn,3+BR,7998,16,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Borough Park,Brooklyn,South Brooklyn,1BR,2250,16,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Borough Park,Brooklyn,South Brooklyn,2BR,3000,12,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Borough Park,Brooklyn,South Brooklyn,3+BR,3500,12,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Breezy Point,Queens,Queens,1BR,2854,964,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Breezy Point,Queens,Queens,2BR,3450,772,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Breezy Point,Queens,Queens,3+BR,4000,366,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Briarwood,Queens,Queens,1BR,2300,15,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Briarwood,Queens,Queens,2BR,2999,29,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Briarwood,Queens,Queens,3+BR,3400,11,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Brighton Beach,Brooklyn,Brooklyn,1BR,2970,35,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Brighton Beach,Brooklyn,Brooklyn,2BR,3540,15,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Brighton Beach,Brooklyn,Brooklyn,3+BR,3700,11,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Broad Channel,Queens,Queens,1BR,2854,964,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Broad Channel,Queens,Queens,2BR,2800,11,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Broad Channel,Queens,Queens,3+BR,4000,366,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bronxdale,Bronx,Bronx,1BR,1900,10,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bronxdale,Bronx,Bronx,2BR,2750,11,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bronxdale,Bronx,Bronx,3+BR,3500,17,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bronxwood,Bronx,Bronx,1BR,1800,14,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bronxwood,Bronx,Bronx,2BR,2648,16,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bronxwood,Bronx,Bronx,3+BR,3500,21,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Brooklyn Heights,Brooklyn,North Brooklyn,1BR,4474,46,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Brooklyn Heights,Brooklyn,North Brooklyn,2BR,7218,34,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Brooklyn Heights,Brooklyn,North Brooklyn,3+BR,11395,17,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Brownsville,Brooklyn,South Brooklyn,1BR,2595,21,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Brownsville,Brooklyn,South Brooklyn,2BR,2750,43,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Brownsville,Brooklyn,South Brooklyn,3+BR,3495,25,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bull's Head,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bull's Head,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bull's Head,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bushwick,Brooklyn,North Brooklyn,1BR,3252,104,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bushwick,Brooklyn,North Brooklyn,2BR,3700,155,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Bushwick,Brooklyn,North Brooklyn,3+BR,4550,112,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Cambria Heights,Queens,Queens,1BR,2275,17,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Cambria Heights,Queens,Queens,2BR,2500,11,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Cambria Heights,Queens,Queens,3+BR,3999,13,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Canarsie,Brooklyn,South Brooklyn,1BR,2200,11,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Canarsie,Brooklyn,South Brooklyn,2BR,2626,12,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Canarsie,Brooklyn,South Brooklyn,3+BR,3300,15,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Carnegie Hill,Manhattan,Lower Manhattan,1BR,4250,61,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Carnegie Hill,Manhattan,Lower Manhattan,2BR,5600,35,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Carnegie Hill,Manhattan,Lower Manhattan,3+BR,7495,21,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Carroll Gardens,Brooklyn,North Brooklyn,1BR,3800,47,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Carroll Gardens,Brooklyn,North Brooklyn,2BR,5750,42,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Carroll Gardens,Brooklyn,North Brooklyn,3+BR,6925,24,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Castle Hill,Bronx,Bronx,1BR,1998,20,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Castle Hill,Bronx,Bronx,2BR,2700,10,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Castle Hill,Bronx,Bronx,3+BR,3500,12,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Castleton Corners,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Castleton Corners,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Castleton Corners,Staten Island,Staten Island,3+BR,3300,13,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Central Harlem,Manhattan,Upper Manhattan,1BR,3226,170,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Central Harlem,Manhattan,Upper Manhattan,2BR,3800,171,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Central Harlem,Manhattan,Upper Manhattan,3+BR,4400,109,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Central Park South,Manhattan,Lower Manhattan,1BR,5295,72,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Central Park South,Manhattan,Lower Manhattan,2BR,7254,47,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Central Park South,Manhattan,Lower Manhattan,3+BR,8295,23,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Charleston,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Charleston,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Charleston,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Chelsea,Manhattan,Lower Manhattan,1BR,5270,171,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Chelsea,Manhattan,Lower Manhattan,2BR,6500,104,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Chelsea,Manhattan,Lower Manhattan,3+BR,9398,54,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Chelsea SI,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Chelsea SI,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Chelsea SI,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Chinatown,Manhattan,Lower Manhattan,1BR,3598,26,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Chinatown,Manhattan,Lower Manhattan,2BR,4298,24,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Chinatown,Manhattan,Lower Manhattan,3+BR,7998,82,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+City Island,Bronx,Bronx,1BR,2495,206,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+City Island,Bronx,Bronx,2BR,3188,166,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+City Island,Bronx,Bronx,3+BR,3500,65,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+City Line,Brooklyn,South Brooklyn,1BR,3250,23,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+City Line,Brooklyn,South Brooklyn,2BR,3000,15,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+City Line,Brooklyn,South Brooklyn,3+BR,3600,14,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Civic Center,Manhattan,Lower Manhattan,1BR,5569,114,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Civic Center,Manhattan,Lower Manhattan,2BR,6495,157,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Civic Center,Manhattan,Lower Manhattan,3+BR,9849,101,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Claremont,Bronx,Bronx,1BR,1895,11,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Claremont,Bronx,Bronx,2BR,2750,11,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Claremont,Bronx,Bronx,3+BR,3550,20,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Claremont Village,Bronx,Bronx,1BR,2150,19,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Claremont Village,Bronx,Bronx,2BR,2408,10,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Claremont Village,Bronx,Bronx,3+BR,3600,11,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Clason Point,Bronx,Bronx,1BR,1995,19,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Clason Point,Bronx,Bronx,2BR,2665,14,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Clason Point,Bronx,Bronx,3+BR,3500,10,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Clifton,Staten Island,Staten Island,1BR,3350,11,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Clifton,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Clifton,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Clinton Hill,Brooklyn,North Brooklyn,1BR,3772,78,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Clinton Hill,Brooklyn,North Brooklyn,2BR,5287,82,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Clinton Hill,Brooklyn,North Brooklyn,3+BR,5900,29,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Co-op City,Bronx,Bronx,1BR,2075,13,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Co-op City,Bronx,Bronx,2BR,2750,17,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Co-op City,Bronx,Bronx,3+BR,3450,12,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Cobble Hill,Brooklyn,North Brooklyn,1BR,4200,28,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Cobble Hill,Brooklyn,North Brooklyn,2BR,5250,19,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Cobble Hill,Brooklyn,North Brooklyn,3+BR,8100,10,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+College Point,Queens,Queens,1BR,2295,27,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+College Point,Queens,Queens,2BR,3395,22,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+College Point,Queens,Queens,3+BR,3750,14,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Concord,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Concord,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Concord,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Concourse,Bronx,South Bronx,1BR,2400,15,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Concourse,Bronx,South Bronx,2BR,3050,19,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Concourse,Bronx,South Bronx,3+BR,4200,14,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Concourse Village,Bronx,Bronx,1BR,2450,14,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Concourse Village,Bronx,Bronx,2BR,2825,10,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Concourse Village,Bronx,Bronx,3+BR,3850,17,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Coney Island,Brooklyn,South Brooklyn,1BR,2960,28,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Coney Island,Brooklyn,South Brooklyn,2BR,3540,13,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Coney Island,Brooklyn,South Brooklyn,3+BR,3599,15,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Corona,Queens,Queens,1BR,2200,12,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Corona,Queens,Queens,2BR,3000,13,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Corona,Queens,Queens,3+BR,3850,16,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Country Club,Bronx,Bronx,1BR,2138,12,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Country Club,Bronx,Bronx,2BR,3029,12,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Country Club,Bronx,Bronx,3+BR,3500,65,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Crotona Park East,Bronx,South Bronx,1BR,1988,10,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Crotona Park East,Bronx,South Bronx,2BR,2665,12,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Crotona Park East,Bronx,South Bronx,3+BR,3600,22,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Crown Heights,Brooklyn,North Brooklyn,1BR,3200,138,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Crown Heights,Brooklyn,North Brooklyn,2BR,4000,134,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Crown Heights,Brooklyn,North Brooklyn,3+BR,4282,99,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Cypress Hills,Brooklyn,South Brooklyn,1BR,2658,11,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Cypress Hills,Brooklyn,South Brooklyn,2BR,3400,17,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Cypress Hills,Brooklyn,South Brooklyn,3+BR,3671,10,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+DUMBO,Brooklyn,North Brooklyn,1BR,5382,34,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+DUMBO,Brooklyn,North Brooklyn,2BR,7500,35,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+DUMBO,Brooklyn,North Brooklyn,3+BR,6000,17,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Ditmars,Queens,Queens,1BR,2700,57,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Ditmars,Queens,Queens,2BR,3345,56,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Ditmars,Queens,Queens,3+BR,4000,26,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Ditmas Park,Brooklyn,South Brooklyn,1BR,2999,39,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Ditmas Park,Brooklyn,South Brooklyn,2BR,3400,53,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Ditmas Park,Brooklyn,South Brooklyn,3+BR,4572,26,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Dongan Hills,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Dongan Hills,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Dongan Hills,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Douglaston,Queens,Queens,1BR,3525,12,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Douglaston,Queens,Queens,2BR,2899,21,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Douglaston,Queens,Queens,3+BR,3412,16,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Downtown Brooklyn,Brooklyn,North Brooklyn,1BR,4470,111,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Downtown Brooklyn,Brooklyn,North Brooklyn,2BR,5450,64,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Downtown Brooklyn,Brooklyn,North Brooklyn,3+BR,6795,17,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Dyker Heights,Brooklyn,South Brooklyn,1BR,2175,26,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Dyker Heights,Brooklyn,South Brooklyn,2BR,2900,23,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Dyker Heights,Brooklyn,South Brooklyn,3+BR,3574,14,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Elmhurst,Queens,Queens,1BR,2850,13,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Elmhurst,Queens,Queens,2BR,3200,20,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Elmhurst,Queens,Queens,3+BR,3600,17,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Flatbush,Brooklyn,South Brooklyn,1BR,2750,88,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Flatbush,Brooklyn,South Brooklyn,2BR,3000,132,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Flatbush,Brooklyn,South Brooklyn,3+BR,3800,68,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Flushing,Queens,Queens,1BR,2200,21,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Flushing,Queens,Queens,2BR,3190,23,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Flushing,Queens,Queens,3+BR,4200,18,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Harlem,Manhattan,Upper Manhattan,1BR,3175,163,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Harlem,Manhattan,Upper Manhattan,2BR,3495,153,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Harlem,Manhattan,Upper Manhattan,3+BR,4112,76,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Morrisania,Bronx,Bronx,1BR,1825,11,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Morrisania,Bronx,Bronx,2BR,2580,14,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Morrisania,Bronx,Bronx,3+BR,3500,13,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East New York,Brooklyn,South Brooklyn,1BR,3258,16,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East New York,Brooklyn,South Brooklyn,2BR,2888,23,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East New York,Brooklyn,South Brooklyn,3+BR,3699,21,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Tremont,Bronx,Bronx,1BR,1988,14,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Tremont,Bronx,Bronx,2BR,2400,11,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Tremont,Bronx,Bronx,3+BR,3250,15,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Village,Manhattan,Lower Manhattan,1BR,4000,129,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Village,Manhattan,Lower Manhattan,2BR,5625,120,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Village,Manhattan,Lower Manhattan,3+BR,8250,51,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Williamsburg,Brooklyn,North Brooklyn,1BR,4000,43,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Williamsburg,Brooklyn,North Brooklyn,2BR,5100,107,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+East Williamsburg,Brooklyn,North Brooklyn,3+BR,6000,28,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Eastchester,Bronx,Bronx,1BR,2000,11,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Eastchester,Bronx,Bronx,2BR,2750,15,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Eastchester,Bronx,Bronx,3+BR,3500,65,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Edenwald,Bronx,Bronx,1BR,1750,12,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Edenwald,Bronx,Bronx,2BR,2700,15,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Edenwald,Bronx,Bronx,3+BR,3500,65,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Edgemere,Queens,Queens,1BR,2854,964,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Edgemere,Queens,Queens,2BR,3450,772,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Edgemere,Queens,Queens,3+BR,4000,366,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Elmhurst,Queens,Queens,1BR,2300,21,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Elmhurst,Queens,Queens,2BR,3095,17,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Elmhurst,Queens,Queens,3+BR,3900,11,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Eltingville,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Eltingville,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Eltingville,Staten Island,Staten Island,3+BR,3250,11,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Emerson Hill,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Emerson Hill,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Emerson Hill,Staten Island,Staten Island,3+BR,3300,10,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Far Rockaway,Queens,Queens,1BR,2854,964,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Far Rockaway,Queens,Queens,2BR,3450,772,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Far Rockaway,Queens,Queens,3+BR,4000,366,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fieldston,Bronx,Bronx,1BR,2795,12,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fieldston,Bronx,Bronx,2BR,3100,13,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fieldston,Bronx,Bronx,3+BR,3999,11,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Financial District,Manhattan,Lower Manhattan,1BR,5120,171,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Financial District,Manhattan,Lower Manhattan,2BR,7000,155,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Financial District,Manhattan,Lower Manhattan,3+BR,9849,54,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fiske Terrace,Brooklyn,South Brooklyn,1BR,2650,20,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fiske Terrace,Brooklyn,South Brooklyn,2BR,3100,44,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fiske Terrace,Brooklyn,South Brooklyn,3+BR,3450,30,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Flatbush,Brooklyn,South Brooklyn,1BR,2995,95,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Flatbush,Brooklyn,South Brooklyn,2BR,3500,101,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Flatbush,Brooklyn,South Brooklyn,3+BR,3801,48,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Flatiron,Manhattan,Lower Manhattan,1BR,6222,40,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Flatiron,Manhattan,Lower Manhattan,2BR,8200,25,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Flatiron,Manhattan,Lower Manhattan,3+BR,8995,85,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Flatlands,Brooklyn,South Brooklyn,1BR,3166,22,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Flatlands,Brooklyn,South Brooklyn,2BR,3487,46,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Flatlands,Brooklyn,South Brooklyn,3+BR,3525,18,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Floral Park,Queens,Queens,1BR,2707,16,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Floral Park,Queens,Queens,2BR,2800,29,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Floral Park,Queens,Queens,3+BR,3300,11,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Flushing,Queens,Queens,1BR,2295,55,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Flushing,Queens,Queens,2BR,3550,36,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Flushing,Queens,Queens,3+BR,4244,11,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fordham,Bronx,Bronx,1BR,1950,19,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fordham,Bronx,Bronx,2BR,2498,10,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fordham,Bronx,Bronx,3+BR,3250,15,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Forest Hills,Queens,Queens,1BR,2995,90,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Forest Hills,Queens,Queens,2BR,3696,35,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Forest Hills,Queens,Queens,3+BR,5100,23,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fort George,Manhattan,Upper Manhattan,1BR,2350,27,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fort George,Manhattan,Upper Manhattan,2BR,3475,33,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fort George,Manhattan,Upper Manhattan,3+BR,3725,31,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fort Greene,Brooklyn,North Brooklyn,1BR,4553,104,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fort Greene,Brooklyn,North Brooklyn,2BR,6430,97,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fort Greene,Brooklyn,North Brooklyn,3+BR,7975,37,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fort Hamilton,Brooklyn,South Brooklyn,1BR,2200,19,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fort Hamilton,Brooklyn,South Brooklyn,2BR,2748,10,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fort Hamilton,Brooklyn,South Brooklyn,3+BR,4200,15,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fresh Meadows,Queens,Queens,1BR,2400,13,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fresh Meadows,Queens,Queens,2BR,2800,16,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fresh Meadows,Queens,Queens,3+BR,3750,10,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fulton/Seaport,Manhattan,Lower Manhattan,1BR,4995,71,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fulton/Seaport,Manhattan,Lower Manhattan,2BR,6550,72,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Fulton/Seaport,Manhattan,Lower Manhattan,3+BR,9822,42,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Garment District,Manhattan,Manhattan,1BR,4062,20,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Garment District,Manhattan,Manhattan,2BR,5322,20,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Garment District,Manhattan,Manhattan,3+BR,7295,40,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Gerritsen Beach,Brooklyn,Brooklyn,1BR,3250,11,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Gerritsen Beach,Brooklyn,Brooklyn,2BR,3300,31,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Gerritsen Beach,Brooklyn,Brooklyn,3+BR,3600,19,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Glen Oaks,Queens,Queens,1BR,3525,12,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Glen Oaks,Queens,Queens,2BR,2898,14,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Glen Oaks,Queens,Queens,3+BR,3299,12,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Glendale,Queens,Queens,1BR,2465,12,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Glendale,Queens,Queens,2BR,3000,17,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Glendale,Queens,Queens,3+BR,3925,32,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Gowanus,Brooklyn,North Brooklyn,1BR,4200,102,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Gowanus,Brooklyn,North Brooklyn,2BR,5950,107,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Gowanus,Brooklyn,North Brooklyn,3+BR,7350,19,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Gramercy Park,Manhattan,Lower Manhattan,1BR,5048,98,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Gramercy Park,Manhattan,Lower Manhattan,2BR,5485,77,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Gramercy Park,Manhattan,Lower Manhattan,3+BR,8000,53,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Graniteville,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Graniteville,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Graniteville,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Grant City,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Grant City,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Grant City,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Gravesend,Brooklyn,South Brooklyn,1BR,2345,14,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Gravesend,Brooklyn,South Brooklyn,2BR,2800,13,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Gravesend,Brooklyn,South Brooklyn,3+BR,3300,11,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Great Kills,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Great Kills,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Great Kills,Staten Island,Staten Island,3+BR,3250,11,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Greenpoint,Brooklyn,North Brooklyn,1BR,4250,100,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Greenpoint,Brooklyn,North Brooklyn,2BR,5125,98,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Greenpoint,Brooklyn,North Brooklyn,3+BR,6500,50,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Greenwich Village,Manhattan,Lower Manhattan,1BR,4725,78,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Greenwich Village,Manhattan,Lower Manhattan,2BR,6395,72,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Greenwich Village,Manhattan,Lower Manhattan,3+BR,9895,104,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Greenwood,Brooklyn,South Brooklyn,1BR,2900,55,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Greenwood,Brooklyn,South Brooklyn,2BR,3200,71,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Greenwood,Brooklyn,South Brooklyn,3+BR,4275,24,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Grymes Hill,Staten Island,Staten Island,1BR,3312,12,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Grymes Hill,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Grymes Hill,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hamilton Heights,Manhattan,Upper Manhattan,1BR,2779,69,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hamilton Heights,Manhattan,Upper Manhattan,2BR,3200,63,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hamilton Heights,Manhattan,Upper Manhattan,3+BR,3448,32,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hell's Kitchen,Manhattan,Lower Manhattan,1BR,4300,127,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hell's Kitchen,Manhattan,Lower Manhattan,2BR,5150,80,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hell's Kitchen,Manhattan,Lower Manhattan,3+BR,7295,44,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Highbridge,Bronx,South Bronx,1BR,2388,16,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Highbridge,Bronx,South Bronx,2BR,2683,15,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Highbridge,Bronx,South Bronx,3+BR,3900,17,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hillcrest,Queens,Queens,1BR,2450,11,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hillcrest,Queens,Queens,2BR,2999,13,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hillcrest,Queens,Queens,3+BR,3498,18,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hollis,Queens,Queens,1BR,2500,12,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hollis,Queens,Queens,2BR,3292,10,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hollis,Queens,Queens,3+BR,3548,12,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hollis Hills,Queens,Queens,1BR,2395,11,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hollis Hills,Queens,Queens,2BR,2775,26,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hollis Hills,Queens,Queens,3+BR,3298,11,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Holliswood,Queens,Queens,1BR,2500,14,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Holliswood,Queens,Queens,2BR,2800,19,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Holliswood,Queens,Queens,3+BR,3400,19,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Homecrest,Brooklyn,South Brooklyn,1BR,2350,24,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Homecrest,Brooklyn,South Brooklyn,2BR,2850,15,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Homecrest,Brooklyn,South Brooklyn,3+BR,3454,10,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Howard Beach,Queens,Queens,1BR,2200,10,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Howard Beach,Queens,Queens,2BR,3450,772,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Howard Beach,Queens,Queens,3+BR,4000,366,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hudson Heights,Manhattan,Upper Manhattan,1BR,2750,15,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hudson Heights,Manhattan,Upper Manhattan,2BR,3600,19,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hudson Heights,Manhattan,Upper Manhattan,3+BR,4125,18,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hudson Square,Manhattan,Lower Manhattan,1BR,6075,26,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hudson Square,Manhattan,Lower Manhattan,2BR,6500,17,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hudson Square,Manhattan,Lower Manhattan,3+BR,9050,44,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hudson Yards,Manhattan,Lower Manhattan,1BR,6400,45,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hudson Yards,Manhattan,Lower Manhattan,2BR,4772,18,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hudson Yards,Manhattan,Lower Manhattan,3+BR,7200,33,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Huguenot,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Huguenot,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Huguenot,Staten Island,Staten Island,3+BR,3225,10,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hunters Point,Queens,W. Queens,1BR,4009,213,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hunters Point,Queens,W. Queens,2BR,5638,156,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hunters Point,Queens,W. Queens,3+BR,7495,54,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hunts Point,Bronx,South Bronx,1BR,2150,22,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hunts Point,Bronx,South Bronx,2BR,2580,10,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Hunts Point,Bronx,South Bronx,3+BR,3500,11,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Inwood,Manhattan,Upper Manhattan,1BR,2395,43,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Inwood,Manhattan,Upper Manhattan,2BR,2895,31,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Inwood,Manhattan,Upper Manhattan,3+BR,3290,14,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Jackson Heights,Queens,Queens,1BR,2400,10,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Jackson Heights,Queens,Queens,2BR,2974,10,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Jackson Heights,Queens,Queens,3+BR,3700,15,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Jamaica,Queens,Queens,1BR,2712,62,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Jamaica,Queens,Queens,2BR,3325,46,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Jamaica,Queens,Queens,3+BR,3400,15,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Jamaica Estates,Queens,Queens,1BR,2500,16,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Jamaica Estates,Queens,Queens,2BR,2999,13,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Jamaica Estates,Queens,Queens,3+BR,3400,11,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Jamaica Hills,Queens,Queens,1BR,2787,35,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Jamaica Hills,Queens,Queens,2BR,3312,30,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Jamaica Hills,Queens,Queens,3+BR,3395,11,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Kensington,Brooklyn,South Brooklyn,1BR,2700,52,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Kensington,Brooklyn,South Brooklyn,2BR,3187,41,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Kensington,Brooklyn,South Brooklyn,3+BR,3700,19,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Kew Gardens,Queens,Queens,1BR,2475,14,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Kew Gardens,Queens,Queens,2BR,2850,19,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Kew Gardens,Queens,Queens,3+BR,4325,10,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Kew Gardens Hills,Queens,Queens,1BR,2500,19,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Kew Gardens Hills,Queens,Queens,2BR,2738,22,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Kew Gardens Hills,Queens,Queens,3+BR,4125,24,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Kingsbridge,Bronx,Bronx,1BR,2351,22,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Kingsbridge,Bronx,Bronx,2BR,2895,13,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Kingsbridge,Bronx,Bronx,3+BR,3551,12,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Kingsbridge Heights,Bronx,Bronx,1BR,2562,16,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Kingsbridge Heights,Bronx,Bronx,2BR,2895,11,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Kingsbridge Heights,Bronx,Bronx,3+BR,3674,10,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Kips Bay,Manhattan,Lower Manhattan,1BR,3995,102,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Kips Bay,Manhattan,Lower Manhattan,2BR,5495,90,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Kips Bay,Manhattan,Lower Manhattan,3+BR,8141,58,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Laconia,Bronx,Bronx,1BR,1775,18,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Laconia,Bronx,Bronx,2BR,2725,10,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Laconia,Bronx,Bronx,3+BR,3500,65,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Laurelton,Queens,Queens,1BR,2854,964,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Laurelton,Queens,Queens,2BR,2500,11,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Laurelton,Queens,Queens,3+BR,3905,10,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Lenox Hill,Manhattan,Lower Manhattan,1BR,4395,37,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Lenox Hill,Manhattan,Lower Manhattan,2BR,4695,21,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Lenox Hill,Manhattan,Lower Manhattan,3+BR,10250,20,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Lighthouse Hill,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Lighthouse Hill,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Lighthouse Hill,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Lincoln Square,Manhattan,Lower Manhattan,1BR,5000,174,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Lincoln Square,Manhattan,Lower Manhattan,2BR,8000,67,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Lincoln Square,Manhattan,Lower Manhattan,3+BR,10195,21,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Lindenwood,Queens,Queens,1BR,2195,12,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Lindenwood,Queens,Queens,2BR,3450,772,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Lindenwood,Queens,Queens,3+BR,4000,366,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Little Italy,Manhattan,Lower Manhattan,1BR,3822,16,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Little Italy,Manhattan,Lower Manhattan,2BR,5272,36,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Little Italy,Manhattan,Lower Manhattan,3+BR,7850,17,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Little Neck,Queens,Queens,1BR,3525,12,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Little Neck,Queens,Queens,2BR,2835,34,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Little Neck,Queens,Queens,3+BR,3325,11,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Long Island City,Queens,W. Queens,1BR,4009,213,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Long Island City,Queens,W. Queens,2BR,5638,156,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Long Island City,Queens,W. Queens,3+BR,7495,54,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Longwood,Bronx,South Bronx,1BR,2375,12,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Longwood,Bronx,South Bronx,2BR,2540,10,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Longwood,Bronx,South Bronx,3+BR,3500,11,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Lower East Side,Manhattan,Lower Manhattan,1BR,4395,138,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Lower East Side,Manhattan,Lower Manhattan,2BR,5295,131,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Lower East Side,Manhattan,Lower Manhattan,3+BR,7600,55,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Madison,Manhattan,Lower Manhattan,1BR,4500,3336,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Madison,Manhattan,Lower Manhattan,2BR,5500,2546,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Madison,Manhattan,Lower Manhattan,3+BR,7295,1301,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Manhattan Beach,Brooklyn,South Brooklyn,1BR,2696,16,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Manhattan Beach,Brooklyn,South Brooklyn,2BR,4313,11,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Manhattan Beach,Brooklyn,South Brooklyn,3+BR,4450,10,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Manhattan Valley,Manhattan,Lower Manhattan,1BR,3650,31,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Manhattan Valley,Manhattan,Lower Manhattan,2BR,3999,63,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Manhattan Valley,Manhattan,Lower Manhattan,3+BR,5495,113,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Manhattanville,Manhattan,Upper Manhattan,1BR,3250,27,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Manhattanville,Manhattan,Upper Manhattan,2BR,4950,24,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Manhattanville,Manhattan,Upper Manhattan,3+BR,4995,33,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Mapleton,Brooklyn,South Brooklyn,1BR,2150,13,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Mapleton,Brooklyn,South Brooklyn,2BR,3000,18,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Mapleton,Brooklyn,South Brooklyn,3+BR,3400,27,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Marble Hill,Manhattan,Upper Manhattan,1BR,3225,13,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Marble Hill,Manhattan,Upper Manhattan,2BR,3000,13,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Marble Hill,Manhattan,Upper Manhattan,3+BR,3712,36,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Marine Park,Brooklyn,South Brooklyn,1BR,3250,12,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Marine Park,Brooklyn,South Brooklyn,2BR,2800,23,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Marine Park,Brooklyn,South Brooklyn,3+BR,3495,15,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Mariners Harbor,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Mariners Harbor,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Mariners Harbor,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Maspeth,Queens,Queens,1BR,2700,19,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Maspeth,Queens,Queens,2BR,2850,14,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Maspeth,Queens,Queens,3+BR,3400,12,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Meatpacking District,Manhattan,Manhattan,1BR,6500,10,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Meatpacking District,Manhattan,Manhattan,2BR,7745,10,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Meatpacking District,Manhattan,Manhattan,3+BR,8999,37,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Melrose,Bronx,South Bronx,1BR,3020,10,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Melrose,Bronx,South Bronx,2BR,3258,12,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Melrose,Bronx,South Bronx,3+BR,4500,13,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Middle Village,Queens,Queens,1BR,2400,10,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Middle Village,Queens,Queens,2BR,3000,18,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Middle Village,Queens,Queens,3+BR,3397,22,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Midland Beach,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Midland Beach,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Midland Beach,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Midtown,Manhattan,Lower Manhattan,1BR,5750,109,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Midtown,Manhattan,Lower Manhattan,2BR,7035,52,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Midtown,Manhattan,Lower Manhattan,3+BR,7748,20,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Midtown South,Manhattan,Lower Manhattan,1BR,5325,55,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Midtown South,Manhattan,Lower Manhattan,2BR,6600,36,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Midtown South,Manhattan,Lower Manhattan,3+BR,8375,12,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Midwood,Brooklyn,South Brooklyn,1BR,2650,33,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Midwood,Brooklyn,South Brooklyn,2BR,2850,30,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Midwood,Brooklyn,South Brooklyn,3+BR,3400,25,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Mill Basin,Brooklyn,South Brooklyn,1BR,2250,20,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Mill Basin,Brooklyn,South Brooklyn,2BR,2500,11,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Mill Basin,Brooklyn,South Brooklyn,3+BR,3825,10,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Morningside Heights,Manhattan,Upper Manhattan,1BR,4440,55,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Morningside Heights,Manhattan,Upper Manhattan,2BR,4500,45,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Morningside Heights,Manhattan,Upper Manhattan,3+BR,5682,43,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Morris Heights,Bronx,Bronx,1BR,2275,12,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Morris Heights,Bronx,Bronx,2BR,2400,13,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Morris Heights,Bronx,Bronx,3+BR,3000,11,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Morris Park,Bronx,Bronx,1BR,1998,20,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Morris Park,Bronx,Bronx,2BR,2799,11,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Morris Park,Bronx,Bronx,3+BR,3450,10,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Morrisania,Bronx,South Bronx,1BR,1950,12,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Morrisania,Bronx,South Bronx,2BR,2683,19,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Morrisania,Bronx,South Bronx,3+BR,3600,18,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Mott Haven,Bronx,South Bronx,1BR,2950,22,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Mott Haven,Bronx,South Bronx,2BR,3225,10,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Mott Haven,Bronx,South Bronx,3+BR,4500,10,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Mount Eden,Bronx,Bronx,1BR,2275,14,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Mount Eden,Bronx,Bronx,2BR,2650,11,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Mount Eden,Bronx,Bronx,3+BR,3600,22,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Mount Hope,Bronx,Bronx,1BR,2125,12,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Mount Hope,Bronx,Bronx,2BR,2375,12,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Mount Hope,Bronx,Bronx,3+BR,3300,10,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Mt. Hope,Bronx,Bronx,1BR,1995,17,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Mt. Hope,Bronx,Bronx,2BR,2408,20,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Mt. Hope,Bronx,Bronx,3+BR,3350,17,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Murray Hill,Manhattan,Lower Manhattan,1BR,4972,118,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Murray Hill,Manhattan,Lower Manhattan,2BR,6200,59,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Murray Hill,Manhattan,Lower Manhattan,3+BR,8275,16,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Neponsit,Queens,Queens,1BR,2854,964,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Neponsit,Queens,Queens,2BR,3450,772,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Neponsit,Queens,Queens,3+BR,4000,366,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+New Brighton,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+New Brighton,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+New Brighton,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+New Dorp,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+New Dorp,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+New Dorp,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+New Dorp Beach,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+New Dorp Beach,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+New Dorp Beach,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+New Springville,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+New Springville,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+New Springville,Staten Island,Staten Island,3+BR,3100,11,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+NoMad,Manhattan,Lower Manhattan,1BR,5640,53,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+NoMad,Manhattan,Lower Manhattan,2BR,6000,41,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+NoMad,Manhattan,Lower Manhattan,3+BR,9150,18,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Noho,Manhattan,Lower Manhattan,1BR,6348,14,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Noho,Manhattan,Lower Manhattan,2BR,8000,15,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Noho,Manhattan,Lower Manhattan,3+BR,9995,71,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Nolita,Manhattan,Lower Manhattan,1BR,4995,90,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Nolita,Manhattan,Lower Manhattan,2BR,6150,79,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Nolita,Manhattan,Lower Manhattan,3+BR,9995,41,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+North Corona,Queens,Queens,1BR,2975,11,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+North Corona,Queens,Queens,2BR,3192,16,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+North Corona,Queens,Queens,3+BR,3650,17,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+North New York,Queens,Queens,1BR,2854,964,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+North New York,Queens,Queens,2BR,3450,772,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+North New York,Queens,Queens,3+BR,4000,366,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+North Riverdale,Bronx,Bronx,1BR,2795,17,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+North Riverdale,Bronx,Bronx,2BR,2975,12,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+North Riverdale,Bronx,Bronx,3+BR,3999,11,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Norwood,Bronx,Bronx,1BR,1750,12,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Norwood,Bronx,Bronx,2BR,2612,16,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Norwood,Bronx,Bronx,3+BR,3350,17,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Oakland Gardens,Queens,Queens,1BR,2620,20,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Oakland Gardens,Queens,Queens,2BR,2754,22,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Oakland Gardens,Queens,Queens,3+BR,3298,11,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Oakwood,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Oakwood,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Oakwood,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Ocean Hill,Brooklyn,North Brooklyn,1BR,2595,21,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Ocean Hill,Brooklyn,North Brooklyn,2BR,2750,43,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Ocean Hill,Brooklyn,North Brooklyn,3+BR,3495,25,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Old Howard Beach,Queens,Queens,1BR,2200,11,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Old Howard Beach,Queens,Queens,2BR,3450,772,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Old Howard Beach,Queens,Queens,3+BR,4000,366,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Olinville,Bronx,Bronx,1BR,1750,16,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Olinville,Bronx,Bronx,2BR,2725,24,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Olinville,Bronx,Bronx,3+BR,3350,13,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Ozone Park,Queens,Queens,1BR,2195,14,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Ozone Park,Queens,Queens,2BR,2800,15,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Ozone Park,Queens,Queens,3+BR,3200,11,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Park Hill,Staten Island,Staten Island,1BR,3350,11,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Park Hill,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Park Hill,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Park Slope,Brooklyn,North Brooklyn,1BR,3925,98,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Park Slope,Brooklyn,North Brooklyn,2BR,5272,64,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Park Slope,Brooklyn,North Brooklyn,3+BR,7345,50,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Parkchester,Bronx,Bronx,1BR,1850,12,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Parkchester,Bronx,Bronx,2BR,2750,17,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Parkchester,Bronx,Bronx,3+BR,3500,10,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Pelham Bay,Bronx,Bronx,1BR,2012,12,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Pelham Bay,Bronx,Bronx,2BR,2800,10,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Pelham Bay,Bronx,Bronx,3+BR,3550,10,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Pelham Gardens,Bronx,Bronx,1BR,1950,16,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Pelham Gardens,Bronx,Bronx,2BR,2725,10,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Pelham Gardens,Bronx,Bronx,3+BR,3400,12,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Pelham Parkway,Bronx,Bronx,1BR,1998,20,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Pelham Parkway,Bronx,Bronx,2BR,2799,11,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Pelham Parkway,Bronx,Bronx,3+BR,3450,10,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Pleasant Plains,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Pleasant Plains,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Pleasant Plains,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Pomonok,Queens,Queens,1BR,2500,16,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Pomonok,Queens,Queens,2BR,3024,22,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Pomonok,Queens,Queens,3+BR,3725,20,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Port Ivory,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Port Ivory,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Port Ivory,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Port Morris,Bronx,Bronx,1BR,2862,34,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Port Morris,Bronx,Bronx,2BR,3700,50,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Port Morris,Bronx,Bronx,3+BR,4500,13,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Port Richmond,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Port Richmond,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Port Richmond,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Prince's Bay,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Prince's Bay,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Prince's Bay,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Prospect Heights,Brooklyn,North Brooklyn,1BR,4200,48,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Prospect Heights,Brooklyn,North Brooklyn,2BR,4900,57,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Prospect Heights,Brooklyn,North Brooklyn,3+BR,6725,18,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Prospect Lefferts Gardens,Brooklyn,South Brooklyn,1BR,3000,42,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Prospect Lefferts Gardens,Brooklyn,South Brooklyn,2BR,3500,59,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Prospect Lefferts Gardens,Brooklyn,South Brooklyn,3+BR,4250,41,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Prospect Park South,Brooklyn,South Brooklyn,1BR,4100,18,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Prospect Park South,Brooklyn,South Brooklyn,2BR,5725,37,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Prospect Park South,Brooklyn,South Brooklyn,3+BR,5700,14,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Queens Village,Queens,Queens,1BR,2350,13,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Queens Village,Queens,Queens,2BR,2785,20,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Queens Village,Queens,Queens,3+BR,3312,10,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Randall Manor,Staten Island,Staten Island,1BR,3350,11,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Randall Manor,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Randall Manor,Staten Island,Staten Island,3+BR,3300,10,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Red Hook,Brooklyn,North Brooklyn,1BR,3850,22,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Red Hook,Brooklyn,North Brooklyn,2BR,6500,22,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Red Hook,Brooklyn,North Brooklyn,3+BR,5500,12,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Rego Park,Queens,Queens,1BR,2590,25,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Rego Park,Queens,Queens,2BR,3214,18,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Rego Park,Queens,Queens,3+BR,3950,13,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Richmond Hill,Queens,Queens,1BR,2200,25,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Richmond Hill,Queens,Queens,2BR,2872,14,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Richmond Hill,Queens,Queens,3+BR,3574,12,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Richmondtown,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Richmondtown,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Richmondtown,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Ridgewood,Queens,Queens,1BR,3000,32,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Ridgewood,Queens,Queens,2BR,3399,62,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Ridgewood,Queens,Queens,3+BR,4000,66,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Riverdale,Bronx,Bronx,1BR,2795,17,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Riverdale,Bronx,Bronx,2BR,3638,12,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Riverdale,Bronx,Bronx,3+BR,3728,11,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Rockaway Beach,Queens,Queens,1BR,2854,964,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Rockaway Beach,Queens,Queens,2BR,3450,772,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Rockaway Beach,Queens,Queens,3+BR,4000,366,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Rockaway Park,Queens,Queens,1BR,2854,964,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Rockaway Park,Queens,Queens,2BR,3450,772,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Rockaway Park,Queens,Queens,3+BR,4000,366,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Rockwood Park,Queens,Queens,1BR,2712,62,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Rockwood Park,Queens,Queens,2BR,3325,46,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Rockwood Park,Queens,Queens,3+BR,3400,15,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Roosevelt Island,Manhattan,Lower Manhattan,1BR,4575,29,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Roosevelt Island,Manhattan,Lower Manhattan,2BR,5000,118,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Roosevelt Island,Manhattan,Lower Manhattan,3+BR,7292,30,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Rosebank,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Rosebank,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Rosebank,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Rosedale,Queens,Queens,1BR,2854,964,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Rosedale,Queens,Queens,2BR,3450,772,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Rosedale,Queens,Queens,3+BR,3811,15,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Rossville,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Rossville,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Rossville,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Saint George,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Saint George,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Saint George,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Schuylerville,Bronx,Bronx,1BR,1950,11,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Schuylerville,Bronx,Bronx,2BR,2800,11,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Schuylerville,Bronx,Bronx,3+BR,3500,12,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Sheepshead Bay,Brooklyn,South Brooklyn,1BR,2350,28,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Sheepshead Bay,Brooklyn,South Brooklyn,2BR,3833,24,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Sheepshead Bay,Brooklyn,South Brooklyn,3+BR,3474,16,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Shore Acres,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Shore Acres,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Shore Acres,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Silver Lake,Staten Island,Staten Island,1BR,3312,12,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Silver Lake,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Silver Lake,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Soho,Manhattan,Lower Manhattan,1BR,4676,68,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Soho,Manhattan,Lower Manhattan,2BR,5750,55,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Soho,Manhattan,Lower Manhattan,3+BR,9995,31,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Soundview,Bronx,Bronx,1BR,1995,11,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Soundview,Bronx,Bronx,2BR,2775,10,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Soundview,Bronx,Bronx,3+BR,3500,11,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+South Beach,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+South Beach,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+South Beach,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+South Harlem,Manhattan,Upper Manhattan,1BR,3350,69,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+South Harlem,Manhattan,Upper Manhattan,2BR,4249,80,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+South Harlem,Manhattan,Upper Manhattan,3+BR,4875,44,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+South Jamaica,Queens,Queens,1BR,2745,20,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+South Jamaica,Queens,Queens,2BR,3350,15,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+South Jamaica,Queens,Queens,3+BR,3495,23,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+South Ozone Park,Queens,Queens,1BR,2200,12,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+South Ozone Park,Queens,Queens,2BR,2600,13,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+South Ozone Park,Queens,Queens,3+BR,3299,15,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+South Slope,Brooklyn,Brooklyn,1BR,4025,34,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+South Slope,Brooklyn,Brooklyn,2BR,4895,48,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+South Slope,Brooklyn,Brooklyn,3+BR,6000,13,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+South Williamsburg,Brooklyn,,1BR,4750,35,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+South Williamsburg,Brooklyn,,2BR,5442,52,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+South Williamsburg,Brooklyn,,3+BR,5500,51,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Springfield Gardens,Queens,Queens,1BR,2854,964,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Springfield Gardens,Queens,Queens,2BR,2600,11,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Springfield Gardens,Queens,Queens,3+BR,3753,11,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Spuyten Duyvil,Bronx,Bronx,1BR,2670,16,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Spuyten Duyvil,Bronx,Bronx,2BR,3995,10,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Spuyten Duyvil,Bronx,Bronx,3+BR,3728,11,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+St. Albans,Queens,Queens,1BR,2500,14,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+St. Albans,Queens,Queens,2BR,3300,34,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+St. Albans,Queens,Queens,3+BR,3576,10,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Stapleton,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Stapleton,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Stapleton,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Stuyvesant Heights,Brooklyn,North Brooklyn,1BR,3050,154,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Stuyvesant Heights,Brooklyn,North Brooklyn,2BR,3500,171,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Stuyvesant Heights,Brooklyn,North Brooklyn,3+BR,4200,172,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Stuyvesant Town/PCV,Manhattan,Lower Manhattan,1BR,4395,115,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Stuyvesant Town/PCV,Manhattan,Lower Manhattan,2BR,5330,60,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Stuyvesant Town/PCV,Manhattan,Lower Manhattan,3+BR,7609,13,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Sunnyside,Queens,W. Queens,1BR,2985,64,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Sunnyside,Queens,W. Queens,2BR,3395,32,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Sunnyside,Queens,W. Queens,3+BR,3999,11,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Sunset Park,Brooklyn,South Brooklyn,1BR,2800,63,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Sunset Park,Brooklyn,South Brooklyn,2BR,3100,83,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Sunset Park,Brooklyn,South Brooklyn,3+BR,4225,28,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Sutton Place,Manhattan,Lower Manhattan,1BR,4999,22,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Sutton Place,Manhattan,Lower Manhattan,2BR,7597,15,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Sutton Place,Manhattan,Lower Manhattan,3+BR,9716,23,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+The Rockaways,Queens,Queens,1BR,2854,964,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+The Rockaways,Queens,Queens,2BR,3450,772,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+The Rockaways,Queens,Queens,3+BR,4000,366,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Throgs Neck,Bronx,Bronx,1BR,1995,13,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Throgs Neck,Bronx,Bronx,2BR,2929,12,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Throgs Neck,Bronx,Bronx,3+BR,3522,10,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Times Square,Manhattan,Manhattan,1BR,5740,41,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Times Square,Manhattan,Manhattan,2BR,7800,26,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Times Square,Manhattan,Manhattan,3+BR,7175,54,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Todt Hill,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Todt Hill,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Todt Hill,Staten Island,Staten Island,3+BR,3150,10,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Tompkinsville,Staten Island,Staten Island,1BR,3312,12,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Tompkinsville,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Tompkinsville,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Tottenville,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Tottenville,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Tottenville,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Tremont,Bronx,Bronx,1BR,1988,16,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Tremont,Bronx,Bronx,2BR,2692,16,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Tremont,Bronx,Bronx,3+BR,3425,18,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Tribeca,Manhattan,Lower Manhattan,1BR,7483,53,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Tribeca,Manhattan,Lower Manhattan,2BR,10280,63,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Tribeca,Manhattan,Lower Manhattan,3+BR,12000,51,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Turtle Bay,Manhattan,Lower Manhattan,1BR,4775,106,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Turtle Bay,Manhattan,Lower Manhattan,2BR,6000,65,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Turtle Bay,Manhattan,Lower Manhattan,3+BR,7600,11,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Two Bridges,Manhattan,Lower Manhattan,1BR,5050,81,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Two Bridges,Manhattan,Lower Manhattan,2BR,6500,101,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Two Bridges,Manhattan,Lower Manhattan,3+BR,9699,47,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Unionport,Bronx,Bronx,1BR,1900,11,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Unionport,Bronx,Bronx,2BR,2819,18,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Unionport,Bronx,Bronx,3+BR,3500,10,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+University Heights,Bronx,Bronx,1BR,1900,11,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+University Heights,Bronx,Bronx,2BR,2400,11,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+University Heights,Bronx,Bronx,3+BR,3000,11,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Upper Carnegie Hill,Manhattan,Lower Manhattan,1BR,3550,12,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Upper Carnegie Hill,Manhattan,Lower Manhattan,2BR,3600,63,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Upper Carnegie Hill,Manhattan,Lower Manhattan,3+BR,5895,30,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Upper East Side,Manhattan,Lower Manhattan,1BR,3798,320,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Upper East Side,Manhattan,Lower Manhattan,2BR,4675,179,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Upper East Side,Manhattan,Lower Manhattan,3+BR,7499,59,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Upper West Side,Manhattan,Lower Manhattan,1BR,4500,304,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Upper West Side,Manhattan,Lower Manhattan,2BR,5000,209,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Upper West Side,Manhattan,Lower Manhattan,3+BR,5948,182,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Van Nest,Bronx,Bronx,1BR,1950,19,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Van Nest,Bronx,Bronx,2BR,2750,11,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Van Nest,Bronx,Bronx,3+BR,3500,22,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Vinegar Hill,Brooklyn,North Brooklyn,1BR,5335,28,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Vinegar Hill,Brooklyn,North Brooklyn,2BR,7550,26,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Vinegar Hill,Brooklyn,North Brooklyn,3+BR,8250,65,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Wakefield,Bronx,Bronx,1BR,1750,14,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Wakefield,Bronx,Bronx,2BR,2595,10,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Wakefield,Bronx,Bronx,3+BR,3500,65,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Washington Heights,Manhattan,Upper Manhattan,1BR,2614,72,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Washington Heights,Manhattan,Upper Manhattan,2BR,3200,49,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Washington Heights,Manhattan,Upper Manhattan,3+BR,3712,54,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Weeksville,Brooklyn,North Brooklyn,1BR,3000,15,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Weeksville,Brooklyn,North Brooklyn,2BR,3198,14,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Weeksville,Brooklyn,North Brooklyn,3+BR,3625,18,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+West Brighton,Staten Island,Staten Island,1BR,3350,11,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+West Brighton,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+West Brighton,Staten Island,Staten Island,3+BR,3300,10,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+West Chelsea,Manhattan,Lower Manhattan,1BR,6327,50,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+West Chelsea,Manhattan,Lower Manhattan,2BR,8702,30,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+West Chelsea,Manhattan,Lower Manhattan,3+BR,7745,16,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+West Farms,Bronx,Bronx,1BR,2150,12,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+West Farms,Bronx,Bronx,2BR,2885,12,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+West Farms,Bronx,Bronx,3+BR,3600,13,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+West Harlem,Manhattan,Upper Manhattan,1BR,3195,35,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+West Harlem,Manhattan,Upper Manhattan,2BR,3998,32,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+West Harlem,Manhattan,Upper Manhattan,3+BR,4800,48,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+West Village,Manhattan,Lower Manhattan,1BR,5495,152,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+West Village,Manhattan,Lower Manhattan,2BR,6998,90,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+West Village,Manhattan,Lower Manhattan,3+BR,9495,39,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Westchester Square,Bronx,Bronx,1BR,1950,17,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Westchester Square,Bronx,Bronx,2BR,2774,12,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Westchester Square,Bronx,Bronx,3+BR,3500,11,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Westerleigh,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Westerleigh,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Westerleigh,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Whitestone,Queens,Queens,1BR,2100,17,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Whitestone,Queens,Queens,2BR,3000,13,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Whitestone,Queens,Queens,3+BR,3600,10,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Williamsbridge,Bronx,Bronx,1BR,1750,10,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Williamsbridge,Bronx,Bronx,2BR,2595,11,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Williamsbridge,Bronx,Bronx,3+BR,3350,17,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Williamsburg,Brooklyn,North Brooklyn,1BR,4900,79,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Williamsburg,Brooklyn,North Brooklyn,2BR,5708,84,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Williamsburg,Brooklyn,North Brooklyn,3+BR,7450,27,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Willowbrook,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Willowbrook,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Willowbrook,Staten Island,Staten Island,3+BR,3275,24,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Windsor Terrace,Brooklyn,North Brooklyn,1BR,3498,30,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Windsor Terrace,Brooklyn,North Brooklyn,2BR,4500,22,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Windsor Terrace,Brooklyn,North Brooklyn,3+BR,5995,15,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Wingate,Brooklyn,South Brooklyn,1BR,2975,16,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Wingate,Brooklyn,South Brooklyn,2BR,3850,11,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Wingate,Brooklyn,South Brooklyn,3+BR,4050,30,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Woodhaven,Queens,Queens,1BR,1998,10,within_1200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Woodhaven,Queens,Queens,2BR,2825,14,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Woodhaven,Queens,Queens,3+BR,4000,30,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Woodlawn,Bronx,Bronx,1BR,1750,13,within_800m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Woodlawn,Bronx,Bronx,2BR,2629,17,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Woodlawn,Bronx,Bronx,3+BR,3500,11,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Woodrow,Staten Island,Staten Island,1BR,2000,19,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Woodrow,Staten Island,Staten Island,2BR,2800,13,borough_median,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Woodrow,Staten Island,Staten Island,3+BR,3225,10,within_3200m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Woodside,Queens,W. Queens,1BR,2525,40,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Woodside,Queens,W. Queens,2BR,3900,11,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Woodside,Queens,W. Queens,3+BR,4175,14,in_boundary,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Woodstock,Bronx,South Bronx,1BR,2850,73,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Woodstock,Bronx,South Bronx,2BR,2310,16,within_1600m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Woodstock,Bronx,South Bronx,3+BR,3850,17,within_2400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Yorkville,Manhattan,Lower Manhattan,1BR,3500,76,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Yorkville,Manhattan,Lower Manhattan,2BR,4525,46,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00
+Yorkville,Manhattan,Lower Manhattan,3+BR,6025,10,within_400m,median,Q3 2026,2026-12-07T16:54:17.552888-05:00

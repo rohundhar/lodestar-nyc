@@ -1,9 +1,17 @@
 """Is this rent high or low for the neighborhood?
 
 Compares the asking rent against the West Egg heatmap's figure for the same
-neighborhood and bedroom count. The hard part is matching Google's neighborhood name to
-West Egg's, which is a judgement call ("Clinton" and "Hell's Kitchen" are one place), so
-it goes: exact alias, then Claude, and every answer is remembered.
+neighborhood and bedroom count. Finding "the same neighborhood" goes:
+
+1. **boundary** -- the listing's coordinates inside one of the map's own outlines. No
+   names involved, so it works for the many listings Google gives no neighborhood name.
+2. **alias** -- Google's neighborhood name, already matched once, or spelled exactly as
+   the map spells it.
+3. **claude** -- otherwise a judgement call ("Clinton" and "Hell's Kitchen" are one
+   place), asked once per Google name and remembered.
+
+The outlines arrive with the captured map; a rent table uploaded by hand has none, and
+then matching starts at step 2, as it always used to.
 
 Studios get no comparison: the map has no studio figures, and inventing one would be
 worse than leaving it blank.
@@ -21,7 +29,7 @@ from ..config import load_config
 from ..llm import structured
 from ..models import Borough, ComparisonResult, Listing
 from ..tools import westegg
-from ..tools.westegg import BedBucket, RentMap
+from ..tools.westegg import AreaRent, BedBucket, RentMap
 
 log = logging.getLogger(__name__)
 
@@ -82,11 +90,33 @@ def _diff(listing_rent: int, area_rent: int) -> tuple[int, float]:
     return diff_usd, diff_pct
 
 
+def _describe(area: AreaRent) -> str:
+    """How the area figure was made, for the note under the comparison."""
+    rented = f"rented {area.bed_bucket} listings"
+    if area.method == "in_boundary":
+        return f"median of {area.comps} {rented} in {area.neighborhood}"
+    if area.method.startswith("within_"):
+        distance = area.method.removeprefix("within_").replace("m", " m")
+        return f"median of {area.comps} {rented} within {distance} of {area.neighborhood}"
+    if area.method == "borough_median":
+        return (f"{area.area or 'borough'}-wide median of {area.comps} {rented}; too few "
+                f"in {area.neighborhood} alone")
+    if area.method == "map_estimate":
+        return f"the map's own estimate for {area.neighborhood}; too few {rented} nearby"
+    return ""
+
+
 async def _match_neighborhood(
-    listing: Listing, rent_map: RentMap, store
+    listing: Listing, rent_map: RentMap, store, static_dir: Path | None = None
 ) -> tuple[str | None, str, str | None]:
-    """(West Egg name, method, confidence) for this listing's Google neighborhood."""
-    google_name = listing.location.neighborhood
+    """(West Egg name, method, confidence) for this listing."""
+    # 0. Inside one of the map's own outlines: the answer, with no names involved.
+    location = listing.location
+    inside = westegg.locate(location.lat, location.lng, static_dir)
+    if inside and inside in rent_map.names():
+        return inside, "boundary", None
+
+    google_name = location.neighborhood
     if not google_name:
         return None, "none", None
 
@@ -205,7 +235,7 @@ async def compare(
             note=f"{label}: no studio figures on the map",
         )
 
-    name, method, confidence = await _match_neighborhood(listing, rent_map, store)
+    name, method, confidence = await _match_neighborhood(listing, rent_map, store, static_dir)
     if name is None:
         return ComparisonResult(
             match_method="none" if method == "none" else method,
@@ -229,6 +259,7 @@ async def compare(
         )
 
     diff_usd, diff_pct = _diff(listing.details.rent_usd, area.rent_usd)
+    how = _describe(area)
     return ComparisonResult(
         westegg_neighborhood=name,
         match_method=method,
@@ -239,5 +270,7 @@ async def compare(
         period=area.period,
         diff_usd=diff_usd,
         diff_pct=diff_pct,
-        note=label,
+        note=f"{label} · {how}" if how else label,
+        area_comps=area.comps,
+        area_method=area.method if area.method != "manual" else "",
     )

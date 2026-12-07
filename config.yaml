@@ -16,6 +16,7 @@ models:
   environment_agent: claude-sonnet-5-5
   neighborhood_match: claude-haiku-5-5
   report: claude-haiku-5-5
+  recipe_repair: claude-sonnet-5-5   # only when the rent heatmap page changes shape
 
 scan:
   listing_concurrency: 4

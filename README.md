@@ -36,10 +36,10 @@ This is a work in progress. Here's what you can actually do today.
 | Nearest subway, and the lines it serves | **Works** |
 | Flood-zone status, and distance to the nearest zone | **Works** |
 | "Building has registered rent-stabilized units" | **Works** |
-| Rent vs. the neighbourhood median | **Not yet** — needs one more dataset (Phase 2) |
+| Rent vs. the neighbourhood median | **Works** — once you run *Capture the rent heatmap* |
 
-So everything works except the price comparison, which still needs its dataset; that
-column stays blank until Phase 2 finishes. `./rentsearch doctor` (Step 6) tells you exactly that.
+Every dataset builder is done; `./rentsearch doctor` (Step 6) lists any you have not
+built yet.
 
 **Want to look around first, with no accounts and no API keys?** Install (Step 1), then:
 
@@ -432,24 +432,39 @@ jobs, run `make worker` in a spare terminal while you use the dashboard.
 
 ---
 
-## What's left
+## The datasets
 
-One dataset is still to come. Each has a **Build …** button on the Admin page; the one
-still marked Placeholder says so when you run it.
+Each has a button on the Admin page.
 
 | Dataset | Unlocks | Status |
 |---|---|---|
 | MTA subway stations | Nearest station, its lines, the walk to it | **Done** |
 | FEMA flood maps (effective + preliminary) | Flood-zone status and distance | **Done** |
 | Rent-stabilized building lists | "Building has registered rent-stabilized units" | **Done** |
-| West Egg rent heatmap | Rent vs. the neighbourhood median | Placeholder |
+| West Egg rent heatmap | Rent vs. the neighbourhood median | **Done** |
 
 **After building a dataset, run the matching "Fill in …" job** — *Fill in building
-data* for the flood maps, *Fill in subway data* for the stations — to add it to listings
-you already have. Building the dataset only puts the file on disk; the listings
+data* for the flood maps, *Fill in subway data* for the stations, *Fill in rent
+comparisons* for the heatmap — to add it to listings you already have. Building the dataset only puts the file on disk; the listings
 were researched before it existed, and re-researching them from scratch would pay the
 Claude agent again for answers it already got right. The fill-in jobs add just the
 missing piece, which costs a few cents instead of a few dollars.
+
+**How the rent heatmap is captured.** The West Egg page ships its data inside the HTML:
+every rented listing behind the map, each neighbourhood's outline, and its own 1BR
+figures. So *Capture the rent heatmap* is one ordinary page download, with no browser
+involved. For each neighbourhood and bedroom count it takes the median of the rentals
+inside the outline. Where there are fewer than 10 of those, it widens the circle (staying
+in the same borough), then falls back to the borough-wide median. Each figure records how
+many rentals it came from, and the detail view says so. Staten Island has only a few dozen
+rentals behind the map, so its figures are borough-wide. Before installing anything, the
+job checks its 1BR figures against the ones West Egg publishes.
+
+If West Egg redesigns the page and the built-in reading no longer works, the job asks
+Claude to work out the new layout. Claude never supplies a number, only directions for
+where the data now sits, and those directions must pass the same checks before anything
+is installed. If they fail, the job stops at *needs manual* and leaves the old table in
+place. Re-run the capture when the map shows a new period, then *Fill in rent comparisons*.
 
 ---
 

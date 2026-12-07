@@ -779,6 +779,57 @@ async def test_backfill_subway_fills_only_what_is_missing(
         assert e.environment.places["subway"][0].walk_min > 0
 
 
+def _install_rent_map(static: Path) -> Path:
+    """A rent map whose one outline covers the whole city, so every listing is in it."""
+    import json
+
+    rows = ["neighborhood,area,bed_bucket,rent_usd,comps,method,statistic,period"]
+    rows += [f"Everywhere,Manhattan,{bucket},{rent},40,in_boundary,median,Q3 2026"
+             for bucket, rent in (("1BR", 3000), ("2BR", 4000), ("3+BR", 5000))]
+    (static / westegg.WESTEGG_RENTS_CSV).write_text("\n".join(rows) + "\n")
+    ring = [[-74.3, 40.45], [-73.65, 40.45], [-73.65, 40.95], [-74.3, 40.95], [-74.3, 40.45]]
+    (static / westegg.WESTEGG_BOUNDARIES).write_text(json.dumps({
+        "type": "FeatureCollection",
+        "features": [{"type": "Feature", "properties": {"name": "Everywhere"},
+                      "geometry": {"type": "Polygon", "coordinates": [ring]}}],
+    }))
+    westegg._load.cache_clear()
+    westegg._load_outlines.cache_clear()
+    return static
+
+
+@respx.mock
+async def test_backfill_comparisons_after_the_rent_map_lands(
+    store: Store, mailbox: FakeIMAP, fake_llm: llm.FakeLLM, bare_root: Path
+):
+    """Listings researched before the map existed get compared once it arrives -- by
+    coordinates, with no Claude call for the match -- and a second pass changes nothing."""
+    from rentsearch.orchestrator import backfill_comparisons
+
+    mock_llm(fake_llm)
+    mock_http()
+    await run(store=store, connect=lambda: mailbox)
+    before = store.all_enriched()
+    assert all(e.comparison.area_rent_usd is None for e in before)
+
+    static = _install_rent_map(bare_root / "data" / "static")
+    matcher_calls = sum(1 for c in fake_llm.calls if c["module"] == "neighborhood_match")
+    changed, refreshed = await backfill_comparisons(store, static_dir=static)
+
+    assert changed == len(before), "the map arriving changes every listing's comparison"
+    assert refreshed == changed
+    for e in store.all_enriched():
+        if e.comparison.bed_bucket is None:   # a studio: still no figure, but a new note
+            assert "no studio figures" in (e.comparison.note or "")
+            continue
+        assert e.comparison.match_method == "boundary"
+        assert e.comparison.westegg_neighborhood == "Everywhere"
+        assert e.comparison.diff_pct is not None
+    assert sum(1 for c in fake_llm.calls if c["module"] == "neighborhood_match") == matcher_calls
+
+    assert await backfill_comparisons(store, static_dir=static) == (0, 0)
+
+
 @respx.mock
 async def test_backfill_subway_leaves_the_agents_places_alone(
     store: Store, mailbox: FakeIMAP, fake_llm: llm.FakeLLM, bare_root: Path

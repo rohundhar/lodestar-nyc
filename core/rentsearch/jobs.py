@@ -417,17 +417,70 @@ def _backfill_subway(_params: NoParams, ctx: JobContext) -> JobResult:
     )
 
 
-def _phase_two(name: str):
-    """A placeholder for the dataset builders, which arrive in phase 2."""
+def _backfill_comparisons(_params: NoParams, ctx: JobContext) -> JobResult:
+    """Compare every listing with the current rent map, e.g. after a new capture."""
+    import asyncio
 
-    def run(_params: BaseModel, ctx: JobContext) -> JobResult:
-        ctx.log(f"{name} is not built yet", "error")
+    from .orchestrator import backfill_comparisons
+    from .store import open_store
+
+    async def work() -> tuple[int, int]:
+        with open_store() as store:
+            return await backfill_comparisons(
+                store, on_progress=getattr(ctx, "on_progress", None)
+            )
+
+    changed, refreshed = asyncio.run(work())
+    if not changed:
+        ctx.log("every listing's comparison is already up to date")
+        return JobResult(summary="nothing to fill in")
+
+    ctx.log(f"{changed} comparison(s) changed, {refreshed} listing(s) rewritten")
+    return JobResult(
+        summary=f"{changed} listing(s) now compared with the current rent map; "
+        f"{refreshed} report(s) updated"
+    )
+
+
+def _capture_westegg(_params: NoParams, ctx: JobContext) -> JobResult:
+    import asyncio
+
+    from .setup.install import ContractFailed
+    from .setup.westegg import NeedsManual, build
+
+    try:
+        result = asyncio.run(build(ctx))
+    except NeedsManual as exc:
+        for problem in exc.problems[:10]:
+            ctx.log(problem, "error")
+        ctx.log(
+            "the previous rent map is untouched; the page and every attempt are saved "
+            "as artifacts. A CSV can also be uploaded on this page.", "warn"
+        )
+        return JobResult(
+            status="needs_manual",
+            summary="Could not read the heatmap page automatically; see the log",
+            artifacts=exc.artifacts,
+        )
+    except ContractFailed as exc:
+        for problem in exc.problems[:10]:
+            ctx.log(problem, "error")
         return JobResult(
             status="failed",
-            summary=f"{name} arrives in phase 2 (public dataset downloads)",
+            summary=f"{exc.name} failed its contract; the previous file was left alone",
         )
 
-    return run
+    methods = ", ".join(f"{count} {method}" for method, count in result.methods.items())
+    ctx.log(f"how each figure was made: {methods}")
+    ctx.log("run 'Fill in rent comparisons' next to put it on the listings")
+    return JobResult(
+        summary=(
+            f"{result.rows} rows written to westegg_rents.csv: {result.neighborhoods} "
+            f"neighborhoods, {result.period}, from {result.listings_used:,} rented "
+            f"listings ({result.recipe} recipe). Run 'Fill in rent comparisons' to add "
+            f"it to the listings you already have."
+        ),
+    )
 
 
 def ensure_registered() -> None:
@@ -472,6 +525,14 @@ def ensure_registered() -> None:
             "the nearby-places results alone instead of paying for them again."
         ),
         params_model=NoParams, run=_backfill_subway,
+    ))
+    register(JobSpec(
+        name="backfill_comparisons", title="Fill in rent comparisons",
+        description=(
+            "Compares every listing with the current rent map -- after capturing it for "
+            "the first time, or for a new period. Leaves the other scans alone."
+        ),
+        params_model=NoParams, run=_backfill_comparisons,
     ))
     register(JobSpec(
         name="validate_static", title="Check the datasets",
@@ -523,9 +584,13 @@ def ensure_registered() -> None:
         params_model=NoParams, run=_setup_subway,
     ))
     register(JobSpec(
-        name="capture_westegg", title="Capture the rent heatmap (phase 2)",
-        description="NOT BUILT YET. Tries to pre-download the West Egg heatmap data.",
-        params_model=NoParams, run=_phase_two("capture_westegg"),
+        name="capture_westegg", title="Capture the rent heatmap",
+        description=(
+            "Download the West Egg rent heatmap and work out a median rent for every "
+            "neighborhood and bedroom count. One page download; Claude is asked only if "
+            "the page has changed shape."
+        ),
+        params_model=NoParams, run=_capture_westegg,
     ))
 
 

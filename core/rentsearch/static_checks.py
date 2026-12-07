@@ -25,6 +25,16 @@ CSV_COLUMNS: dict[str, set[str]] = {
 }
 ALL_FILES = (*FLOOD_FILES, *CSV_COLUMNS)
 
+# Files that travel with one of the six and are installed by the same builder. They are
+# checked on install like any other, but they are not datasets in their own right.
+#
+# # SPEC: the spec lists six static files, and the API reports exactly those six to the
+# # dashboard. The heatmap's outlines (used to place a listing in a neighborhood by its
+# # coordinates) belong to westegg_rents.csv, so they ride along with it rather than
+# # appearing as a seventh dataset. A CSV uploaded by hand has no outlines, and matching
+# # then falls back to names, as before.
+COMPANION_FILES = {"westegg_boundaries.geojson": "westegg_rents.csv"}
+
 # Rough bounds for the five boroughs, to catch a file in the wrong projection.
 NYC_BOUNDS = (-74.30, 40.47, -73.68, 40.93)  # west, south, east, north
 
@@ -76,6 +86,37 @@ def _check_flood(path: Path) -> list[str]:
     if missing and len(features) > 50:
         # Only meaningful for a real citywide file, not a small fixture.
         problems.append(f"no features in: {', '.join(sorted(missing))}")
+    return problems
+
+
+def _check_outlines(path: Path) -> list[str]:
+    """Named EPSG:4326 polygons: the neighborhood outlines that go with the rent map."""
+    try:
+        payload = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"unreadable: {exc}"]
+    features = payload.get("features") if isinstance(payload, dict) else None
+    if not isinstance(features, list) or not features:
+        return ["no features"]
+
+    problems: list[str] = []
+    west, south, east, north = NYC_BOUNDS
+    for index, feature in enumerate(features):
+        name = str(((feature or {}).get("properties") or {}).get("name") or "").strip()
+        if not name:
+            problems.append(f"feature {index}: no name")
+        geometry = (feature or {}).get("geometry") or {}
+        if geometry.get("type") not in ("Polygon", "MultiPolygon"):
+            problems.append(f"feature {index}: {geometry.get('type')!r} is not a polygon")
+            continue
+        if any(
+            not (west <= lng <= east and south <= lat <= north)
+            for lng, lat in _coords(geometry)
+        ):
+            problems.append(f"feature {index} ({name}): outside NYC -- is it EPSG:4326?")
+        if len(problems) > 20:
+            problems.append("... more problems not shown")
+            break
     return problems
 
 
@@ -188,6 +229,8 @@ def validate_path(name: str, path: Path) -> list[str]:
         return ["missing"]
     if name in FLOOD_FILES:
         return _check_flood(path)
+    if name in COMPANION_FILES:
+        return _check_outlines(path)
     required = CSV_COLUMNS.get(name)
     if required is None:
         return [f"no contract defined for {name!r}"]

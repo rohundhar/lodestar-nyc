@@ -298,7 +298,9 @@ class CommuteTime(BaseModel):
 
 class ComparisonResult(BaseModel):
     westegg_neighborhood: str | None = None
-    match_method: Literal["alias", "claude", "none"]
+    # "boundary": the listing's coordinates fall inside the map's own outline for the
+    # neighborhood -- no name matching needed. "alias"/"claude": matched by name.
+    match_method: Literal["boundary", "alias", "claude", "none"]
     match_confidence: Literal["high", "medium", "low"] | None = None  # Claude matches only
     bed_bucket: Literal["1BR", "2BR", "3+BR"] | None = None  # studios -> None
     area_rent_usd: int | None = None
@@ -307,6 +309,11 @@ class ComparisonResult(BaseModel):
     diff_usd: int | None = None          # listing minus area
     diff_pct: float | None = None        # (listing - area) / area * 100, 1 decimal
     note: str | None = None
+    # How solid the area figure is: the rented listings it is the median of (0 for the
+    # map's own estimate), and how they were gathered -- in_boundary, within_<r>m,
+    # borough_median or map_estimate. Empty for a rent table uploaded by hand.
+    area_comps: int | None = None
+    area_method: str = ""
 
 
 # ---------- report ----------

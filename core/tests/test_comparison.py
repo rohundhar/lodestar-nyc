@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -274,3 +275,72 @@ async def test_every_comparison_names_its_source_and_period(fake_llm: llm.FakeLL
     assert result.note == "West Egg Development heatmap, Q3 2026"
     assert result.period == "Q3 2026"
     assert result.statistic == "median"
+
+
+# ---------- the boundary path ----------
+
+
+def _square(name: str, lat: float, lng: float, half: float = 0.004) -> dict:
+    ring = [[lng - half, lat - half], [lng + half, lat - half], [lng + half, lat + half],
+            [lng - half, lat + half], [lng - half, lat - half]]
+    return {"type": "Feature", "properties": {"name": name, "borough": "Manhattan"},
+            "geometry": {"type": "Polygon", "coordinates": [ring]}}
+
+
+@pytest.fixture
+def with_outlines(tmp_path: Path) -> Path:
+    """The fixture table, plus outlines: Hell's Kitchen drawn around the sample address
+    (really on the Upper West Side), so a coordinate match is unmistakable."""
+    static = tmp_path / "static"
+    static.mkdir()
+    table = (STATIC / westegg.WESTEGG_RENTS_CSV).read_text().splitlines()
+    rows = ["neighborhood,area,bed_bucket,rent_usd,statistic,period,captured_at,method,comps"]
+    rows += [line + (",in_boundary,44" if line.startswith("Hell's Kitchen") else ",manual,")
+             for line in (r.rsplit(",", 1)[0] for r in table[1:])]
+    (static / westegg.WESTEGG_RENTS_CSV).write_text("\n".join(rows) + "\n")
+    location = sample_location()
+    outlines = {"type": "FeatureCollection", "features": [
+        _square("Hell's Kitchen", location.lat, location.lng),
+        _square("Nowhere Special", 40.60, -73.95),
+    ]}
+    (static / westegg.WESTEGG_BOUNDARIES).write_text(json.dumps(outlines))
+    westegg._load_outlines.cache_clear()
+    yield static
+    westegg._load_outlines.cache_clear()
+
+
+async def test_inside_an_outline_matches_by_coordinates(
+    fake_llm: llm.FakeLLM, with_outlines: Path
+):
+    """No Google name needed -- and the outline beats the name when they disagree."""
+    for google_name in (None, "Upper West Side"):
+        result = await compare(listing_in(google_name, rent=4510), static_dir=with_outlines)
+        assert result.match_method == "boundary"
+        assert result.westegg_neighborhood == "Hell's Kitchen"
+        assert result.match_confidence is None
+        assert result.area_rent_usd == 4100
+        assert result.diff_pct == 10.0
+        assert "median of 44 rented 1BR listings in Hell's Kitchen" in result.note
+        assert (result.area_comps, result.area_method) == (44, "in_boundary")
+    assert fake_llm.calls == []
+
+
+async def test_outside_every_outline_falls_back_to_names(
+    fake_llm: llm.FakeLLM, with_outlines: Path
+):
+    listing = listing_in("Upper West Side")
+    listing.location.lat, listing.location.lng = 40.70, -73.80   # in no outline
+    result = await compare(listing, static_dir=with_outlines)
+    assert result.match_method == "alias"
+    assert result.westegg_neighborhood == "Upper West Side"
+    assert result.note == "West Egg Development heatmap, Q3 2026", "a manual row says no more"
+    assert (result.area_comps, result.area_method) == (None, "")
+
+
+async def test_an_outline_with_no_rents_falls_back_to_names(
+    fake_llm: llm.FakeLLM, with_outlines: Path
+):
+    listing = listing_in("Upper West Side")
+    listing.location.lat, listing.location.lng = 40.60, -73.95   # "Nowhere Special"
+    result = await compare(listing, static_dir=with_outlines)
+    assert result.match_method == "alias"

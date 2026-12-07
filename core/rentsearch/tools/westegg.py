@@ -1,12 +1,13 @@
 """The West Egg Development NYC rent heatmap, captured once into a table.
 
-The heatmap is a picture, not an API, so setup/westegg.py captures it (automatically if
-the page loads its data as JSON, otherwise through the manual procedure in
-docs/capture_westegg.md). This module only reads the result.
+setup/westegg.py reads the heatmap page (its data ships inside the HTML) and writes one
+row per neighborhood and bedroom bucket, plus the neighborhood outlines. This module
+only reads the result.
 
 Two limits come from the source itself: the map has no studio figures, and its
-neighborhood names are its own -- matching Google's names to them is the job of
-scans/comparison.py.
+neighborhood names are its own. A listing is placed by its coordinates inside an
+outline where the outlines exist (`locate`); matching Google's names to the map's is the
+fallback, and the job of scans/comparison.py.
 
 # SPEC: the spec's interface is `names(area)` but never defines `area`; its vocabulary
 # exists only inside the heatmap. Here `area` is the borough, which is what the CSV
@@ -18,6 +19,7 @@ from __future__ import annotations
 
 import csv
 import functools
+import json
 import logging
 import re
 from pathlib import Path
@@ -30,12 +32,16 @@ from ..config import paths
 log = logging.getLogger(__name__)
 
 WESTEGG_RENTS_CSV = "westegg_rents.csv"
+WESTEGG_BOUNDARIES = "westegg_boundaries.geojson"
 BedBucket = Literal["1BR", "2BR", "3+BR"]
 BED_BUCKETS: tuple[BedBucket, ...] = ("1BR", "2BR", "3+BR")
 
-# The map's own legend bounds. A value outside them means a bad capture.
-LEGEND_MIN_USD = 1_800
-LEGEND_MAX_USD = 8_000
+# A figure outside these bounds means a bad capture, not a cheap or dear neighborhood.
+# SPEC: the spec bounds every value by the map legend, $1,800-$8,000. That legend is the
+# 1BR colour scale; the real figures run from ~$1,600 (Staten Island 1BRs) to $15,000+
+# (Tribeca 3BRs), and the page itself scales 3BR colours up to $20,100.
+SANITY_MIN_USD = 800
+SANITY_MAX_USD = 30_000
 
 
 class AreaRent(BaseModel):
@@ -45,6 +51,9 @@ class AreaRent(BaseModel):
     rent_usd: int
     statistic: str            # as labelled on the map, e.g. "median"
     period: str               # e.g. "Q3 2026"
+    region: str = ""          # the map's own area label, e.g. "North Brooklyn"
+    comps: int | None = None  # rented listings the figure is the median of; 0 = map estimate
+    method: str = ""          # in_boundary | within_<r>m | map_estimate | manual
 
 
 def normalize_name(name: str) -> str:
@@ -78,6 +87,11 @@ class RentMap:
         return list(seen)
 
 
+def _optional_int(value) -> int | None:
+    text = str(value if value is not None else "").strip()
+    return int(float(text)) if text else None
+
+
 @functools.lru_cache(maxsize=4)
 def _load(path_str: str, _fingerprint: tuple[float, int]) -> RentMap:
     rows: list[AreaRent] = []
@@ -95,6 +109,9 @@ def _load(path_str: str, _fingerprint: tuple[float, int]) -> RentMap:
                         rent_usd=int(float(raw["rent_usd"])),
                         statistic=str(raw.get("statistic", "median")).strip(),
                         period=str(raw.get("period", "")).strip(),
+                        region=str(raw.get("region") or "").strip(),
+                        comps=_optional_int(raw.get("comps")),
+                        method=str(raw.get("method") or "").strip(),
                     )
                 )
             except (KeyError, TypeError, ValueError):
@@ -129,11 +146,67 @@ def validate_rows(rows: list[AreaRent]) -> list[str]:
         if key in seen:
             problems.append(f"duplicate row for {row.neighborhood} {row.bed_bucket}")
         seen.add(key)
-        if not LEGEND_MIN_USD <= row.rent_usd <= LEGEND_MAX_USD:
+        if not SANITY_MIN_USD <= row.rent_usd <= SANITY_MAX_USD:
             problems.append(
-                f"{row.neighborhood} {row.bed_bucket}: ${row.rent_usd:,} is outside the "
-                f"map legend (${LEGEND_MIN_USD:,}-${LEGEND_MAX_USD:,}+)"
+                f"{row.neighborhood} {row.bed_bucket}: ${row.rent_usd:,} is not a "
+                f"plausible NYC rent (${SANITY_MIN_USD:,}-${SANITY_MAX_USD:,})"
             )
     if not rows:
         problems.append("no rows")
     return problems
+
+
+# ---------- placing a point inside an outline ----------
+
+
+class _Outlines:
+    def __init__(self, features: list[dict]):
+        from shapely.geometry import shape
+        from shapely.strtree import STRtree
+
+        self.names: list[str] = []
+        geometries = []
+        for feature in features:
+            try:
+                geometries.append(shape(feature["geometry"]))
+                self.names.append(str(feature["properties"]["name"]))
+            except (KeyError, TypeError, ValueError, AttributeError):
+                continue
+        self.geometries = geometries
+        self.tree = STRtree(geometries) if geometries else None
+
+    def locate(self, lat: float, lng: float) -> str | None:
+        if self.tree is None:
+            return None
+        from shapely.geometry import Point
+
+        hits = list(self.tree.query(Point(lng, lat), predicate="within"))
+        if not hits:
+            return None
+        # Outlines can overlap slightly; the smallest one is the most specific.
+        best = min(hits, key=lambda index: self.geometries[index].area)
+        return self.names[best]
+
+
+@functools.lru_cache(maxsize=2)
+def _load_outlines(path_str: str, _fingerprint: tuple[float, int]) -> _Outlines:
+    try:
+        features = json.loads(Path(path_str).read_text()).get("features") or []
+    except (OSError, ValueError, AttributeError) as exc:
+        log.warning("West Egg outlines unreadable: %s", exc)
+        features = []
+    return _Outlines(features)
+
+
+def locate(lat: float, lng: float, static_dir: Path | None = None) -> str | None:
+    """The map's name for the neighborhood whose outline contains this point.
+
+    None when the point is in no outline, or when there are no outlines at all (a rent
+    table uploaded by hand comes without them).
+    """
+    path = (static_dir or paths().static) / WESTEGG_BOUNDARIES
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return _load_outlines(str(path), (stat.st_mtime, stat.st_size)).locate(lat, lng)

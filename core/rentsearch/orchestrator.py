@@ -354,6 +354,39 @@ async def backfill_subway(
     return len(filled), refreshed
 
 
+async def backfill_comparisons(
+    store: Store, static_dir: Path | None = None, on_progress: ProgressHook | None = None
+) -> tuple[int, int]:
+    """Bring every listing's rent comparison up to date with the current rent map.
+
+    Why this exists rather than a re-scan: the comparison is the one scan that reads
+    westegg_rents.csv, and it is cheap -- a point-in-outline lookup, or a name match
+    already remembered. When the map arrives after the listings, or a new period
+    replaces it, only this part is stale; a re-scan would pay the environment agent again
+    for answers that have not changed.
+
+    Returns (comparisons changed, reports refreshed).
+    """
+    report = on_progress or _noop
+    everything = store.all_enriched()
+    changed: list[str] = []
+    for index, enriched in enumerate(everything, start=1):
+        report(Progress("Updating rent comparisons", index, len(everything)))
+        fresh = await compare(enriched.listing, store=store, static_dir=static_dir)
+        if fresh == enriched.comparison:
+            continue
+        enriched.comparison = fresh
+        store.save_enriched(enriched)
+        changed.append(enriched.listing.listing_id)
+
+    # The comparison feeds the BELOW_AREA / ABOVE_AREA flags and the verdict, both
+    # frozen into the enriched blob, so the changed listings get their reports rebuilt.
+    if not changed:
+        return 0, 0
+    refreshed = await refresh_reports(changed, store.destinations(), store, on_progress=on_progress)
+    return len(changed), refreshed
+
+
 async def backfill_photos(
     store: Store, refresh: bool = False, on_progress: ProgressHook | None = None
 ) -> tuple[int, int]:
