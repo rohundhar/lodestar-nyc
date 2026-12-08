@@ -29,6 +29,11 @@ from . import detail as detail_view
 
 SELECTED_KEY = "selected_listing"
 MAP_KEY = "apartment_map"
+# The map widget remembers its last click, and hands it back on every rerun. Clearing the
+# selection alone would let that stale click re-select the same apartment at once, so a
+# clear also bumps this generation: a new key is a fresh widget with no click remembered,
+# which also starts again from the zoomed-out view.
+MAP_GENERATION_KEY = "apartment_map_generation"
 LISTING_LAYER = "apartments"
 OVERVIEW_HEIGHT_PX = 560
 SIDE_BY_SIDE_HEIGHT_PX = 640
@@ -298,6 +303,16 @@ def _selected_from(event) -> str | None:
     return picked[0].get("listing_id")
 
 
+def _clear_selection() -> None:
+    """Drop the selection, and the map's memory of the click that made it."""
+    st.session_state[SELECTED_KEY] = None
+    st.session_state[MAP_GENERATION_KEY] = st.session_state.get(MAP_GENERATION_KEY, 0) + 1
+
+
+def _map_key() -> str:
+    return f"{MAP_KEY}-{st.session_state.get(MAP_GENERATION_KEY, 0)}"
+
+
 def render() -> None:
     ui.page("Map View", sidebar=True)
     if ui.empty_state():
@@ -310,7 +325,7 @@ def render() -> None:
     if selected and selected not in {row.listing_id for row in rows}:
         # The filters no longer include what was selected.
         selected = None
-        st.session_state[SELECTED_KEY] = None
+        _clear_selection()
 
     headline = st.columns(4)
     headline[0].metric("Listings", len(rows))
@@ -356,7 +371,7 @@ def render() -> None:
         st.caption("Around the selected apartment:")
         _pin_legend(counts)
         if st.button("Clear selection"):
-            st.session_state[SELECTED_KEY] = None
+            _clear_selection()
             st.rerun()
     with detail_column:
         with st.container(height=SIDE_BY_SIDE_HEIGHT_PX + 120, border=False):
@@ -373,7 +388,7 @@ def _map(rows, selected, pins, centre, zoom, height: int) -> None:
         _deck(_apartment_points(rows, selected), pins, centre, zoom),
         width="stretch",
         height=height,
-        key=MAP_KEY,
+        key=_map_key(),
         on_select="rerun",
         selection_mode="single-object",
     )

@@ -620,7 +620,7 @@ def test_a_listing_without_a_photo_has_no_empty_frame(demo_root: Path):
 
 def test_a_selected_listing_can_be_cleared(demo_root: Path):
     from rentsearch import api
-    from rentsearch_dashboard.map_view import SELECTED_KEY
+    from rentsearch_dashboard.map_view import MAP_GENERATION_KEY, SELECTED_KEY
 
     test = app_test(MAP)
     test.session_state[SELECTED_KEY] = api.list_listings()[0].listing_id
@@ -631,6 +631,9 @@ def test_a_selected_listing_can_be_cleared(demo_root: Path):
     assert not test.exception
     assert test.session_state[SELECTED_KEY] is None
     assert "Click an apartment" in all_text(test)
+    # The map widget remembers its last click; without a fresh key that stale click
+    # re-selects the apartment on the very next rerun (AppTest cannot click a deck).
+    assert test.session_state[MAP_GENERATION_KEY] == 1
 
 
 def test_a_selection_the_filters_exclude_is_dropped(demo_root: Path):
