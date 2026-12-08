@@ -82,17 +82,9 @@ def header(detail: ListingDetail) -> None:
         )
 
 
-def render(detail: ListingDetail, compact: bool = False) -> None:
-    """The full research for one listing.
-
-    `compact` is for a side panel beside the map: the same content, stacked to fit a
-    column about a third of the page wide.
-    """
+def _summary(detail: ListingDetail, per_row: int) -> None:
+    """The address and link, the verdict, and the headline numbers."""
     row, enriched = detail.row, detail.enriched
-
-    if compact:
-        # Beside the map, the photo keeps the apartment in view while reading about it.
-        cover(detail)
     header(detail)
     if row.verdict:
         st.markdown(f"**{row.verdict}**")
@@ -107,13 +99,35 @@ def render(detail: ListingDetail, compact: bool = False) -> None:
         ),
         ("Baths", f"{row.baths:g}" if row.baths else "—", None),
     ]
-    per_row = 2 if compact else 4
     for start in range(0, len(metrics), per_row):
         columns = st.columns(per_row)
         for column, (label, value, help_text) in zip(
             columns, metrics[start : start + per_row], strict=True
         ):
             column.metric(label, value, help=help_text)
+
+
+def render(detail: ListingDetail, compact: bool = False) -> None:
+    """The full research for one listing.
+
+    `compact` is for a side panel beside the map: the same content, stacked to fit a
+    column about a third of the page wide.
+    """
+    row, enriched = detail.row, detail.enriched
+
+    if compact:
+        # Beside the map, the photo keeps the apartment in view while reading about it.
+        cover(detail)
+        _summary(detail, per_row=2)
+    elif row.photo_url:
+        # Full width (the List View): the photo on the left, the headline facts beside it.
+        photo, facts = st.columns([2, 3])
+        with photo:
+            cover(detail)
+        with facts:
+            _summary(detail, per_row=2)
+    else:
+        _summary(detail, per_row=4)
 
     ui.render_flags(row.flags)
 

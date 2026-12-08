@@ -6,6 +6,7 @@ import streamlit as st
 from rentsearch import api
 from rentsearch.api_models import ListingDetail, ListingFilters, ListingRow
 
+from . import brand
 from . import components as ui
 from . import detail as detail_view
 
@@ -82,14 +83,66 @@ def _filters() -> ListingFilters:
     )
 
 
+FLAG_ORDER = {"bad": 0, "warn": 1, "good": 2}
+
+
+ADDRESS_MARK = "#rs-address="
+
+
+def _address_link(row: ListingRow) -> str:
+    """The posting's URL with the address riding in its fragment, for the Address column.
+
+    A link column shows either its URL or text pulled out of the URL by a regex -- it
+    cannot take its label from another column. So the address goes after the URL's `#`,
+    which the browser never sends to the listing site, and the column displays just that.
+    A URL that already has a fragment keeps it, and shows as the URL. With no URL at all,
+    the link points back at this page, harmlessly.
+    """
+    address = row.address.split(",")[0] + (f" #{row.unit}" if row.unit else "")
+    url = row.listing_url or ""
+    if "#" in url:
+        return url
+    return f"{url}{ADDRESS_MARK}{address}"
+
+
+def _minutes(minutes: int | None, missing: str = "—") -> str:
+    return missing if minutes is None else f"{minutes} min"
+
+
+def _flag_text(row: ListingRow) -> str:
+    """Every flag in words, the serious ones first."""
+    flags = sorted(row.flags, key=lambda f: FLAG_ORDER.get(f.kind, 3))
+    return " · ".join(flag.text for flag in flags) or "—"
+
+
+def _heat_legend(theme: str) -> None:
+    swatches = "".join(
+        f"<span style='display:inline-flex;align-items:center;gap:.35rem;margin-right:1rem'>"
+        f"<span style='width:.9rem;height:.9rem;border-radius:3px;background:{fill};"
+        f"display:inline-block'></span>{label}</span>"
+        for badge, label in (("near", "Near"), ("ok", "OK"), ("far", "Far"))
+        for fill, _ in [brand.HEAT[theme][badge]]
+    )
+    st.markdown(
+        f"<div style='font-size:.85rem;margin:.25rem 0 .5rem'>{swatches}"
+        f"<span style='opacity:.7'>Walk, grocery and commute times. The cut-offs are on "
+        f"the Settings page.</span></div>",
+        unsafe_allow_html=True,
+    )
+
+
 def _table(rows: list[ListingRow]) -> None:
+    """The listings as a table. Time cells are shaded near/ok/far like a heatmap."""
+    import pandas as pd  # comes with streamlit; imported here as only this page needs it
+
+    config = ui.ui_config()
     destinations = api.list_destinations()
 
-    table = []
+    records: list[dict[str, str]] = []
+    badges: list[dict[str, str | None]] = []   # the same cells' near/ok/far, or None
     for row in rows:
         record = {
-            "": ui.flags_label(row.flags),
-            "Address": row.address.split(",")[0] + (f" #{row.unit}" if row.unit else ""),
+            "Address": _address_link(row),
             "Neighborhood": row.neighborhood or "—",
             "Rent": f"${row.rent_usd:,}",
             "Beds": "Studio" if row.beds == 0 else f"{row.beds:g}",
@@ -100,26 +153,55 @@ def _table(rows: list[ListingRow]) -> None:
                 f"{row.nearest_subway} ({'/'.join(row.subway_lines)})"
                 if row.nearest_subway else "—"
             ),
-            "Walk": ui.walk_label(row.subway_walk_min),
-            "Grocery": ui.walk_label(row.grocery_walk_min, "grocery"),
+            "Walk": _minutes(row.subway_walk_min),
+            "Grocery": _minutes(row.grocery_walk_min),
+        }
+        badge = {
+            "Walk": config.badge("default", row.subway_walk_min),
+            "Grocery": config.badge("grocery", row.grocery_walk_min),
         }
         for destination in destinations:
             minutes = row.commute_min.get(destination.destination_id)
             mode = row.commute_mode.get(destination.destination_id)
-            label = ui.minutes_label(minutes)
+            label = _minutes(minutes, missing="no route")
             if minutes is not None and mode == "drive":
                 label += " 🚗"
             record[destination.name] = label
+            badge[destination.name] = config.badge("commute", minutes)
+        record["Flag"] = _flag_text(row)
         record["Source"] = ", ".join(row.source_labels)
         record["Seen"] = ui.when(row.first_seen)
-        table.append(record)
+        records.append(record)
+        badges.append(badge)
 
-    st.dataframe(table, width="stretch", hide_index=True)
+    theme = brand.current_theme()
+    heat = brand.HEAT[theme]
+    frame = pd.DataFrame(records)
+    badge_frame = pd.DataFrame(badges, index=frame.index)
+
+    def shade(column: pd.Series) -> list[str]:
+        if column.name not in badge_frame:
+            return [""] * len(column)
+        return [
+            f"background-color:{heat[b][0]};color:{heat[b][1]}" if b in heat else ""
+            for b in badge_frame[column.name]
+        ]
+
+    _heat_legend(theme)
+    st.dataframe(
+        frame.style.apply(shade), width="stretch", hide_index=True,
+        column_config={
+            "Address": st.column_config.LinkColumn(
+                "Address", display_text=ADDRESS_MARK + "(.*)$",
+                help="Opens the posting on the listing site.",
+            ),
+            "Flag": st.column_config.TextColumn("Flag", width="large"),
+        },
+    )
 
 
 def render() -> None:
-    ui.page("Listings")
-    ui.run_banner()
+    ui.page("List View", sidebar=True)
     if ui.empty_state():
         return
 

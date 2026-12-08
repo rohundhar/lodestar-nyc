@@ -349,28 +349,27 @@ listens on this laptop only — nobody else on your network can reach it.
 
 To open the sample data instead, use `make dashboard-demo`.
 
-**The map is the first thing you see.** Every apartment is a dot, coloured by how its
-rent compares with its neighbourhood. Hover a dot for the headline facts; **click one to
-select it**, and the map fills in with everything around it — groceries, the subway,
-coffee, delis, parks, libraries and each of your destinations — with the full research
-for that apartment underneath.
+**Home is the first thing you see.** It has four parts, top to bottom:
 
-Each category has its own colour *and its own symbol* (🛒 grocery, 🚇 subway, ☕ coffee,
-🥪 deli, 🌳 park, 📚 library, 🎯 your destinations). The symbol is there for a reason:
-seven colours cannot be told apart reliably by someone with colour-blindness, so the
-symbol carries the meaning and the colour just helps you group at a glance.
+| Part | What it's for |
+|---|---|
+| **Explore** | Links to the two views of your listings: **Map View** and **List View**. |
+| **Customize** | Links to **Settings** and **Admin**. |
+| **Best value / Worst value** | The listings furthest below and above their neighbourhood's median rent, each with its photo and a link to the posting. |
+| **Tool Update** | When the pipeline last ran, how many listings it gathered and researched, and what Claude cost. |
 
-The other pages:
+The RentSearch logo at the top of every page takes you back to Home, and the
+**Light / Dark** switch beside it changes the theme on every page.
 
 | Page | What it's for |
 |---|---|
-| **Listings** | The full table, with filters down the side, and a detail panel per listing covering the building, the surroundings, your commute and the price. |
-| **Settings** | Your commute destinations, and the near/ok/far thresholds. |
-| **Overview** | The last run at a glance: best value, anything with a red flag. |
+| **Map View** | Every apartment is a dot, coloured by how its rent compares with its neighbourhood. Hover a dot for the headline facts; **click one to select it**: it turns blue, and the map fills in with everything around it (🛒 grocery, 🚇 subway, ☕ coffee, 🥪 deli, 🌳 park, 📚 library, 🎯 your destinations), with the full research beside it. |
+| **List View** | The full table, with filters down the side. Each address links to the posting. Walk, grocery and commute times are shaded green, yellow and red for near, ok and far, and the Flag column spells out anything worth knowing. Below it, the full research for any listing, with its photo. |
+| **Settings** | Your commute destinations, and the near/ok/far thresholds (set in `config.yaml`). |
 | **Admin** | Run the pipeline, re-scan, check the datasets, download CSVs, read job logs. |
 
-Red, amber and green dots mean far, ok and near — the thresholds are in `config.yaml`
-and shown on the Settings page.
+Places on the map are shown by their emoji alone, never by colour: seven colours can't be
+told apart reliably by someone with colour-blindness, but a cart, a train and a tree can.
 
 The Admin page is protected by the `ADMIN_PASSCODE` from your `.env`. That's protection
 against mis-clicks, not against attackers; it's fine on a laptop, but don't put this

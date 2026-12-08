@@ -7,17 +7,23 @@ How it works:
     its own pin (groceries, subway, coffee, delis, parks, libraries) plus each saved
     destination, and the full research for that apartment opens underneath.
 
-Identity of the pins is carried by a glyph, not by colour; see components.CATEGORY_GLYPH
-for why that is not a stylistic choice.
+Around a selected apartment, each place is drawn as its emoji (components.CATEGORY_GLYPH)
+on a small white chip, as a picture -- the emoji alone says what it is, so there are no category
+colours to learn. The selected apartment itself is a dot in the logo's blue, the colour
+of its address link in the panel beside the map.
 """
 
 from __future__ import annotations
+
+from functools import cache
+from urllib.parse import quote
 
 import pydeck
 import streamlit as st
 from rentsearch import api
 from rentsearch.api_models import ListingFilters, ListingRow
 
+from . import brand
 from . import components as ui
 from . import detail as detail_view
 
@@ -37,6 +43,32 @@ BANDS = {
     "unknown": ((140, 140, 148), "No comparison"),
 }
 FLOOD_IN_ZONE = ("both_maps", "effective_only", "preliminary_only")
+
+SELECTED_RGB = tuple(int(brand.BLUE[i:i + 2], 16) for i in (1, 3, 5))  # the logo's blue
+
+# Each place is drawn as a picture -- its emoji on a white chip -- with an IconLayer. Not
+# with a TextLayer: that uses each character only as a stencil and fills it with one
+# flat colour, so a colour emoji comes out as a solid blob. A picture keeps its colours.
+ICON_PX = 96
+EMOJI_FONTS = "'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif"
+
+
+@cache
+def _emoji_icon(glyph: str) -> dict:
+    """The IconLayer definition for one emoji: an SVG data URL, drawn by the browser."""
+    half = ICON_PX // 2
+    svg = (
+        f"<svg xmlns='http://www.w3.org/2000/svg' width='{ICON_PX}' height='{ICON_PX}'>"
+        f"<circle cx='{half}' cy='{half}' r='{half - 3}' fill='white' "
+        f"stroke='rgba(22,22,22,0.28)' stroke-width='3'/>"
+        f"<text x='{half}' y='{half}' font-size='{int(ICON_PX * 0.62)}' "
+        f"font-family=\"{EMOJI_FONTS}\" text-anchor='middle' dominant-baseline='central'>"
+        f"{glyph}</text></svg>"
+    )
+    return {
+        "url": "data:image/svg+xml;charset=utf-8," + quote(svg),
+        "width": ICON_PX, "height": ICON_PX, "anchorY": half,
+    }
 
 # Every layer shares ONE tooltip template, and Streamlit leaves a `{field}` the hovered
 # object lacks in place as literal text. So every point -- apartment or pin -- carries
@@ -147,13 +179,13 @@ def _apartment_points(rows: list[ListingRow], selected: str | None) -> list[dict
     points = []
     for row in rows:
         is_selected = row.listing_id == selected
-        colour, _label = BANDS[_band(row)]
+        colour = SELECTED_RGB if is_selected else BANDS[_band(row)][0]
         points.append({
             "listing_id": row.listing_id,
             "lat": row.lat,
             "lng": row.lng,
             # Dim the others once one is chosen, so the selection is obvious.
-            "colour": [*colour, 235 if is_selected or selected is None else 70],
+            "colour": [*colour, 255 if is_selected else 235 if selected is None else 70],
             "radius": 150 if is_selected else 60,
             "line_colour": [255, 255, 255, 255] if is_selected else [255, 255, 255, 120],
             **_tooltip(
@@ -182,12 +214,11 @@ def _pin_points(listing_map) -> list[dict]:
     for pin in listing_map.pins:
         if pin.kind == "listing":
             continue
-        colour = ui.CATEGORY_RGB.get(pin.kind, (128, 128, 128))
         points.append({
             "lat": pin.lat,
             "lng": pin.lng,
-            "colour": [*colour, 230],
-            "glyph": ui.CATEGORY_GLYPH.get(pin.kind, "•"),
+            "glyph": ui.CATEGORY_GLYPH.get(pin.kind, "📍"),
+            "icon": _emoji_icon(ui.CATEGORY_GLYPH.get(pin.kind, "📍")),
             **_tooltip(
                 pin.name,
                 PIN_KIND_LABEL.get(pin.kind) or ui.CATEGORY_LABEL.get(pin.kind, pin.kind),
@@ -195,7 +226,7 @@ def _pin_points(listing_map) -> list[dict]:
                 pin.detail,
             ),
             # A destination is a place in its own right, not a corner shop.
-            "radius": 110 if pin.kind == "destination" else 55,
+            "size": 46 if pin.kind == "destination" else 38,
         })
     return points
 
@@ -224,32 +255,13 @@ def _deck(
     if pins:
         layers.append(
             pydeck.Layer(
-                "ScatterplotLayer",
+                "IconLayer",
                 id="place_pins",
                 data=pins,
                 get_position=["lng", "lat"],
-                get_fill_color="colour",
-                get_radius="radius",
-                radius_min_pixels=11,
-                radius_max_pixels=22,
+                get_icon="icon",
+                get_size="size",  # pixels, deck.gl's default unit for icons
                 pickable=True,
-                stroked=True,
-                get_line_color=[255, 255, 255, 230],
-                line_width_min_pixels=2,
-            )
-        )
-        # The glyph is the identity channel, so it goes on top of its own dot.
-        layers.append(
-            pydeck.Layer(
-                "TextLayer",
-                id="place_glyphs",
-                data=pins,
-                get_position=["lng", "lat"],
-                get_text="glyph",
-                get_size=15,
-                get_color=[255, 255, 255, 255],
-                get_alignment_baseline="'center'",
-                pickable=False,
             )
         )
 
@@ -287,8 +299,7 @@ def _selected_from(event) -> str | None:
 
 
 def render() -> None:
-    ui.page("RentSearch", icon="🗺️")
-    ui.run_banner()
+    ui.page("Map View", sidebar=True)
     if ui.empty_state():
         return
 
@@ -343,7 +354,7 @@ def render() -> None:
             if pin.kind != "listing":
                 counts[pin.kind] = counts.get(pin.kind, 0) + 1
         st.caption("Around the selected apartment:")
-        ui.category_legend(ui.PIN_ORDER, counts)
+        _pin_legend(counts)
         if st.button("Clear selection"):
             st.session_state[SELECTED_KEY] = None
             st.rerun()
@@ -372,6 +383,27 @@ def _map(rows, selected, pins, centre, zoom, height: int) -> None:
         st.rerun()
 
 
+def _pin_legend(counts: dict[str, int]) -> None:
+    """The selected apartment's blue dot, then each kind of place by its emoji."""
+    red, green, blue = SELECTED_RGB
+    entries = [
+        f"<span style='display:inline-block;margin:0 16px 4px 0;white-space:nowrap'>"
+        f"<span style='display:inline-block;width:12px;height:12px;border-radius:50%;"
+        f"background:rgb({red},{green},{blue});border:2px solid #fff;"
+        f"box-shadow:0 0 0 1px rgba(22,22,22,.25);margin-right:6px;"
+        f"vertical-align:middle'></span>This apartment</span>"
+    ]
+    for kind in ui.PIN_ORDER:
+        if counts.get(kind):
+            label = ui.CATEGORY_LABEL.get(kind, kind)
+            entries.append(
+                f"<span style='display:inline-block;margin:0 16px 4px 0;white-space:nowrap'>"
+                f"<span style='font-size:1.15rem;margin-right:4px;vertical-align:middle'>"
+                f"{ui.CATEGORY_GLYPH.get(kind, '')}</span>{label} ({counts[kind]})</span>"
+            )
+    st.markdown("".join(entries), unsafe_allow_html=True)
+
+
 def _overview(rows, centre, zoom) -> None:
     """Nothing selected: the whole map, full width, with the rent-band legend."""
     _map(rows, None, [], centre, zoom, height=OVERVIEW_HEIGHT_PX)
@@ -390,6 +422,6 @@ def _overview(rows, centre, zoom) -> None:
         )
     st.divider()
     st.info(
-        "Nothing selected. Click a dot on the map, or use the **Listings** page for "
+        "Nothing selected. Click a dot on the map, or use the **List View** for "
         "the full table."
     )

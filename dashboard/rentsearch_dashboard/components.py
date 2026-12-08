@@ -12,6 +12,8 @@ import streamlit as st
 from rentsearch import api
 from rentsearch.api_models import Flag, FloodStatus, ListingRow, UiConfig
 
+from . import brand
+
 # What each flood status means to a renter, in the words the spec specifies.
 FLOOD_TEXT: dict[str, str] = {
     "both_maps": "In zone (both maps)",
@@ -29,23 +31,21 @@ FLOOD_HELP: dict[str, str] = {
                         "building code follows the more restrictive of the two maps.",
     "neither": "Outside the mapped flood zones on both maps.",
 }
-BADGE = {"near": "🟢", "ok": "🟡", "far": "🔴"}
-FLAG_ICON = {"good": "🟢", "warn": "🟠", "bad": "🔴"}
+BADGE = {"near": "near", "ok": "ok", "far": "far"}  # words, not coloured dots
+# Flags are grouped under words, serious first -- no coloured dots, which read as the
+# near/ok/far colours and meant nothing without a legend.
+FLAG_GROUPS = (("bad", "Serious"), ("warn", "Worth checking"), ("good", "In its favour"))
 
 CATEGORY_ORDER = ("grocery", "subway", "coffee", "deli", "park", "library")
 PIN_ORDER = (*CATEGORY_ORDER, "destination")
 
-# A glyph per category, and it is NOT decoration -- it is how identity is carried.
+# A glyph per category, and it is NOT decoration -- it is the whole identity of a pin.
 #
 # A map is an "all pairs" form: any two pins can end up side by side, so every pair of
-# colours has to be distinguishable, not just neighbours in a legend. Running the
-# palette validator over these seven categories fails that test and no subset of seven
-# passes it -- green/orange collapses to deltaE 3.6 for protanopia, and red/orange sits at
-# 9.4 even with normal colour vision. Only three colours clear all-pairs.
-#
-# So the glyph is the primary channel and colour supports it: someone who cannot
-# separate the greens still reads the cart, the train and the tree. That is also what
-# keeps identity from being colour-alone.
+# colours would have to be distinguishable, not just neighbours in a legend. Seven
+# category colours fail that test and no subset of seven passes it -- green/orange
+# collapses to deltaE 3.6 for protanopia. So pins carry no category colour at all: each
+# is its emoji on a plain white chip, readable whatever colours someone can see.
 CATEGORY_GLYPH = {
     "grocery": "🛒",
     "subway": "🚇",
@@ -67,19 +67,6 @@ CATEGORY_LABEL = {
     "listing": "This apartment",
 }
 
-# The documented categorical slots, in their documented order. Colour is the supporting
-# channel here, so the order is kept as published rather than re-tuned.
-CATEGORY_RGB: dict[str, tuple[int, int, int]] = {
-    "grocery": (0, 184, 148),      # aqua
-    "subway": (37, 125, 224),      # blue
-    "coffee": (244, 114, 48),      # orange
-    "deli": (242, 166, 0),         # yellow
-    "park": (0, 138, 23),          # green
-    "library": (106, 76, 226),     # violet
-    "destination": (236, 70, 71),  # red
-    "listing": (25, 25, 25),       # the anchor: near-black, and the largest mark
-}
-
 # Which badge thresholds apply to each category.
 _BADGE_KEY = {"grocery": "grocery", "library": "library"}
 
@@ -88,42 +75,27 @@ def badge_key(category: str) -> str:
     return _BADGE_KEY.get(category, "default")
 
 
-def rgb_css(category: str) -> str:
-    red, green, blue = CATEGORY_RGB.get(category, (128, 128, 128))
-    return f"rgb({red},{green},{blue})"
-
-
-def category_legend(categories, counts: dict[str, int] | None = None) -> None:
-    """Swatch + glyph + name, so identity never rests on colour alone."""
-    counts = counts or {}
-    items = [c for c in categories if counts.get(c, 1)]
-    if not items:
-        return
-    # One wrapping line rather than a column each, so it fits beside a side panel too.
-    entries = []
-    for category in items:
-        count = counts.get(category)
-        suffix = f" ({count})" if count else ""
-        entries.append(
-            f"<span style='display:inline-block;margin:0 16px 4px 0;white-space:nowrap'>"
-            f"<span style='display:inline-block;width:11px;height:11px;border-radius:50%;"
-            f"background:{rgb_css(category)};margin-right:6px;"
-            f"vertical-align:middle'></span>"
-            f"{CATEGORY_GLYPH.get(category, '')} {CATEGORY_LABEL.get(category, category)}"
-            f"{suffix}</span>"
-        )
-    st.markdown("".join(entries), unsafe_allow_html=True)
-
-
-@st.cache_data(ttl=10)
 def ui_config() -> UiConfig:
     """Cached briefly: it comes from a file that rarely changes."""
     return api.ui_config()
 
 
-def page(title: str, icon: str = "🏙️") -> None:
-    st.set_page_config(page_title=f"{title} · RentSearch", page_icon=icon, layout="wide")
-    st.title(title)
+def page(title: str, *, home: bool = False, sidebar: bool = False) -> None:
+    """Set up a page: the RentSearch header (logo and Light/Dark) and the page's title.
+
+    The logo links to Home from every other page -- the sidebar menu is hidden (see
+    navigation). Home itself shows the logo alone: it is the title there. `sidebar`
+    pages (the two views, with their filters) carry the logo in the sidebar instead.
+    """
+    from . import navigation  # navigation builds pages; components is imported by them
+
+    st.set_page_config(
+        page_title=f"{title} · RentSearch", page_icon=str(brand.ICON_FILE), layout="wide"
+    )
+    brand.header(
+        title=None if home else title, link_home=not home, sidebar=sidebar,
+        paths=navigation.url_paths(),
+    )
 
 
 def flood_label(status: FloodStatus | None, distance_m: float | None = None) -> str:
@@ -151,14 +123,14 @@ def walk_label(minutes: int | None, category: str = "default") -> str:
     if minutes is None:
         return "—"
     badge = ui_config().badge(category, minutes)
-    return f"{BADGE.get(badge, '')} {minutes} min".strip()
+    return f"{minutes} min · {BADGE[badge]}" if badge in BADGE else f"{minutes} min"
 
 
 def minutes_label(minutes: int | None, category: str = "commute") -> str:
     if minutes is None:
         return "no route"
     badge = ui_config().badge(category, minutes)
-    return f"{BADGE.get(badge, '')} {minutes} min".strip()
+    return f"{minutes} min · {BADGE[badge]}" if badge in BADGE else f"{minutes} min"
 
 
 def diff_label(row: ListingRow) -> str:
@@ -168,16 +140,14 @@ def diff_label(row: ListingRow) -> str:
     return f"{row.diff_pct:+.1f}%{mark}"
 
 
-def flags_label(flags: list[Flag]) -> str:
-    return " ".join(FLAG_ICON.get(flag.kind, "") for flag in flags)
-
-
 def render_flags(flags: list[Flag]) -> None:
     if not flags:
         st.caption("No flags raised.")
         return
-    for flag in flags:
-        st.markdown(f"{FLAG_ICON.get(flag.kind, '•')} {flag.text}")
+    for kind, heading in FLAG_GROUPS:
+        texts = [flag.text for flag in flags if flag.kind == kind]
+        if texts:
+            st.markdown(f"**{heading}**\n" + "\n".join(f"- {text}" for text in texts))
 
 
 def when(value: datetime | None) -> str:
@@ -185,7 +155,10 @@ def when(value: datetime | None) -> str:
 
 
 def run_banner() -> None:
-    """The last run's time, counts and any problems. Shown at the top of every page."""
+    """The last run's time, counts and any problems, as one line under a title.
+
+    Only Admin shows it now; Home has its own fuller Tool Update section.
+    """
     try:
         run = api.latest_run()
     except Exception as exc:  # noqa: BLE001 - never let the banner break a page

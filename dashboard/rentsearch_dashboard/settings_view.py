@@ -13,7 +13,7 @@ from . import components as ui
 
 
 def render() -> None:
-    ui.page("Settings", icon="⚙️")
+    ui.page("Settings")
 
     flash = st.session_state.pop("flash", None)
     if flash:
@@ -82,16 +82,17 @@ def _display_settings() -> None:
     config = ui.ui_config()
     st.subheader("Display thresholds")
     st.caption(
-        "From `config.yaml`. Green is near, amber is ok, red is far. "
-        "Edit the file and reload to change them."
+        "From `config.yaml`: where a walk or commute stops counting as near, then ok. "
+        "The List View shades its time cells by these. Edit the file and reload to "
+        "change them."
     )
     st.dataframe(
         [
             {
                 "What": name,
-                "🟢 near, up to": f"{bounds.near_max} min",
-                "🟡 ok, up to": f"{bounds.ok_max} min",
-                "🔴 far": f"over {bounds.ok_max} min",
+                "Near, up to": f"{bounds.near_max} min",
+                "OK, up to": f"{bounds.ok_max} min",
+                "Far": f"over {bounds.ok_max} min",
             }
             for name, bounds in config.badges.items()
         ],

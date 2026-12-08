@@ -1,0 +1,11 @@
+/* RentSearch palette, sampled from the final deck */
+:root{
+  --rs-bg:#FAF7EF;        /* cream page background */
+  --rs-ink:#161616;       /* text, near-black */
+  --rs-magenta:#C01F7B;   /* primary accent */
+  --rs-blue:#2C4ACC;      /* secondary accent */
+  --rs-periwinkle:#B1C0E7;/* soft card fill */
+  --rs-tan:#D6B890;       /* soft card fill */
+  --rs-font:"Figtree","Segoe UI",Arial,sans-serif;
+}
+/* <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&display=swap" rel="stylesheet"> */

@@ -293,7 +293,7 @@ def _duration(job) -> str:
 
 
 def render() -> None:
-    ui.page("Admin", icon="🛠️")
+    ui.page("Admin")
     if not _unlock():
         return
 

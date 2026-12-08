@@ -13,8 +13,37 @@ fileWatcherType = "auto"
 gatherUsageStats = false
 
 [theme]
-base = "dark"
-primaryColor = "#4f8cc9"
+# The RentSearch palette (rentsearch_dashboard/assets/palette.css), in two themes. With
+# both [theme.light] and [theme.dark] set, Streamlit offers exactly these two, and the
+# Light/Dark toggle in the page header (brand.py) switches between them.
+font = "Figtree:https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;700&display=swap"
+headingFont = "Figtree:https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;700&display=swap"
+linkUnderline = false
+
+[theme.light]
+primaryColor = "#C01F7B"             # magenta
+backgroundColor = "#FAF7EF"          # cream
+secondaryBackgroundColor = "#F1EBDD" # cream, a step darker: inputs, code
+textColor = "#161616"                # ink
+linkColor = "#2C4ACC"                # blue
+borderColor = "#E3DACA"
+
+[theme.light.sidebar]
+backgroundColor = "#F3EEE2"
+
+[theme.dark]
+# The same palette turned around: ink becomes the page, cream the text. Magenta is lifted
+# a little so buttons and focus rings stay visible on near-black. Links stay the logo's
+# blue, as in light mode.
+primaryColor = "#D93A92"
+backgroundColor = "#161616"
+secondaryBackgroundColor = "#24221F"
+textColor = "#FAF7EF"
+linkColor = "#2C4ACC"
+borderColor = "#3A3631"
+
+[theme.dark.sidebar]
+backgroundColor = "#1D1B19"
 
 [client]
 # Show errors in the page rather than only in the terminal: this is a local tool and
