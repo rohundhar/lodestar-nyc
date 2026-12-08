@@ -93,6 +93,20 @@ def _noop(_progress: Progress) -> None:
     pass
 
 
+# How many listing IDs one cause line names before it says "+N more".
+MAX_IDS_PER_CAUSE = 5
+
+
+def _cause_line(cause: str, listing_ids: list[str]) -> str:
+    """'hpd: 1 listing (abc)', or 'flood:2007: 14 listing(s) (a, b, c, d, e, +9 more)'."""
+    count = len(listing_ids)
+    shown = ", ".join(listing_ids[:MAX_IDS_PER_CAUSE])
+    if count > MAX_IDS_PER_CAUSE:
+        shown += f", +{count - MAX_IDS_PER_CAUSE} more"
+    noun = "1 listing" if count == 1 else f"{count} listing(s)"
+    return f"{cause}: {noun} ({shown})"
+
+
 async def gather_limited(
     factories: list[Callable[[], Awaitable[T]]],
     limit: int,
@@ -667,8 +681,11 @@ async def run(
         # Scan errors are counted per listing but reported per cause. With the static
         # datasets unbuilt, every listing raises the same four, and listing them one by
         # one buried the run summary under hundreds of identical lines.
+        # The line names the listings too, comma-separated, so they can be pasted
+        # straight into the "Re-scan listings" job. Capped, because a missing dataset
+        # fails every listing and the IDs would then say nothing the count doesn't.
         scan_errors = 0
-        by_cause: dict[str, int] = {}
+        by_cause: dict[str, list[str]] = {}
         for listing, result in zip(capped, results, strict=True):
             if isinstance(result, BaseException):
                 message = f"enrich failed for {listing.listing_id}: {result}"
@@ -678,15 +695,13 @@ async def run(
             parts = list(result.building.errors) + list(result.environment.errors)
             scan_errors += len(parts)
             for part in parts:
-                by_cause[part.part] = by_cause.get(part.part, 0) + 1
+                ids = by_cause.setdefault(part.part, [])
+                if listing.listing_id not in ids:
+                    ids.append(listing.listing_id)
         counts["scan_errors"] = scan_errors
 
-        for cause, count in sorted(by_cause.items(), key=lambda kv: -kv[1]):
-            errors.append(
-                f"{cause}: {count} listing(s)"
-                if count > 1
-                else f"{cause}: 1 listing"
-            )
+        for cause, ids in sorted(by_cause.items(), key=lambda kv: -len(kv[1])):
+            errors.append(_cause_line(cause, ids))
 
         # ---- backfill new or edited destinations ----
         stale = store.listings_missing_commutes(destinations)

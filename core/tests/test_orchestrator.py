@@ -19,7 +19,7 @@ from rentsearch import llm
 from rentsearch.geo.geocode import GEOSEARCH_URL, GOOGLE_GEOCODE_URL
 from rentsearch.ingest.parse_alert import AlertDraft, ListingDraft
 from rentsearch.models import NYC_TZ, NearbyPlace, ReportDraft
-from rentsearch.orchestrator import run
+from rentsearch.orchestrator import MAX_IDS_PER_CAUSE, _cause_line, run
 from rentsearch.scans.comparison import NeighborhoodMatch
 from rentsearch.scans.environment import AgentPlace, AgentPlaces
 from rentsearch.store import Store
@@ -552,6 +552,22 @@ async def test_the_missing_datasets_are_reported_but_do_not_fail_the_run(
     assert any(e.startswith("flood:2007") for e in causes)
     assert any("4 listing(s)" in e for e in causes), causes
     assert len(causes) <= 6, f"one line per cause, got {len(causes)}: {causes}"
+
+    # Each line names its listings, so they can be pasted into the re-scan job.
+    ids = [enriched.listing.listing_id for enriched in store.all_enriched()]
+    flood_line = next(e for e in causes if e.startswith("flood:2007"))
+    assert all(listing_id in flood_line for listing_id in ids), flood_line
+
+
+def test_a_cause_line_names_its_listings_up_to_a_cap():
+    assert _cause_line("hpd", ["abc"]) == "hpd: 1 listing (abc)"
+
+    many = [f"id{n}" for n in range(MAX_IDS_PER_CAUSE + 3)]
+    line = _cause_line("flood:2007", many)
+    assert line.startswith(f"flood:2007: {len(many)} listing(s) (")
+    assert all(listing_id in line for listing_id in many[:MAX_IDS_PER_CAUSE])
+    assert many[MAX_IDS_PER_CAUSE] not in line
+    assert line.endswith(", +3 more)")
 
 
 @respx.mock
